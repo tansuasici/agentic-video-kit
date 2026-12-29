@@ -87,7 +87,7 @@ switch (cmd) {
 
 Usage:
   cvk init [--upgrade|--gitignore|--dry-run|--force]   Install the kit into the current dir
-  cvk uninstall [--dry-run|--keep-project]              Remove the kit's files from the current dir
+  cvk uninstall [--dry-run|--remove-project]            Remove the kit's files from the current dir
   cvk skills                                            List available /skills
   cvk --version                                         Print version
 

@@ -86,6 +86,7 @@ for kit in "${KITS[@]}"; do
 done
 refuses "uninstall --dry-run"      uninstall.sh "$(other_kit design)" --dry-run
 refuses "uninstall --keep-project" uninstall.sh "$(other_kit design)" --force --keep-project
+refuses "uninstall --remove-project" uninstall.sh "$(other_kit design)" --force --remove-project
 
 echo "uninstall and upgrade refuse when both kits are here"
 for kit in "${KITS[@]}"; do
@@ -102,7 +103,7 @@ for map in DESIGN_MAP.md CODEBASE_MAP.md MANUSCRIPT_MAP.md MARKETING_MAP.md; do
   out=$(bash "$KIT/install.sh" "$d" --upgrade 2>&1); code=$?
   passes "and this kit upgrades next to it" "$code" "$out"
   out=$(bash "$KIT/uninstall.sh" "$d" --force 2>&1); code=$?
-  passes "and uninstalls next to it" "$code" "$out" gone "$d/EDIT_MAP.md"
+  passes "and uninstalls next to it" "$code" "$out" gone "$d/.claude/hooks/prompt-router.sh"
   passes "and it stays" 0 "" is_mine "$d/$map"
 done
 
@@ -131,17 +132,17 @@ passes "install" "$code" "$out" has "$d/CLAUDE.md"
 out=$(bash "$KIT/install.sh" "$d" --upgrade 2>&1); code=$?
 passes "upgrade" "$code" "$out"
 out=$(bash "$KIT/uninstall.sh" "$d" --force 2>&1); code=$?
-passes "uninstall" "$code" "$out" gone "$d/EDIT_MAP.md"
+passes "uninstall" "$code" "$out" gone "$d/.claude/hooks/prompt-router.sh"
 
 echo "the way out the uninstall message gives"
 d=$(other_kit design)
 printf 'mine\n' > "$d/CLAUDE.project.md"
 msg=$(bash "$KIT/uninstall.sh" "$d" --force 2>&1)
-for word in --keep-project --force --upgrade; do
+for word in --remove-project --force --upgrade; do
   if [[ "$msg" == *"$word"* ]]; then ok "the message names $word"; else bad "the message names $word" "  $msg"; fi
 done
 mv "$d/DESIGN_MAP.md" "$work/moved.md"
-out=$(bash "$KIT/uninstall.sh" "$d" --force --keep-project 2>&1); code=$?
+out=$(bash "$KIT/uninstall.sh" "$d" --force 2>&1); code=$?
 mv "$work/moved.md" "$d/DESIGN_MAP.md"
 passes "moving the map aside lets it run" "$code" "$out" has "$d/DESIGN_MAP.md"
 passes "and the shared overlay stays" 0 "" is_mine "$d/CLAUDE.project.md"
@@ -197,7 +198,7 @@ else
     # The way out the message gives, followed to the end.
     mark=$(marker "$kit")
     mv "$d/$mark" "$work/moved"
-    out=$(bash "$KIT/uninstall.sh" "$d" --force --keep-project 2>&1); code=$?
+    out=$(bash "$KIT/uninstall.sh" "$d" --force 2>&1); code=$?
     mkdir -p "$(dirname "$d/$mark")"; mv "$work/moved" "$d/$mark"
     passes "$kit and this kit: the way out removes this kit" "$code" "$out" gone "$d/.claude/hooks/prompt-router.sh"
     install_other "$kit" "$d" "$(restore_flag "$kit")"; code=$?

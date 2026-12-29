@@ -6,23 +6,26 @@
 #
 # Removes only the files the kit installs (listed from this kit checkout), and
 # only while they still match the kit's copy. Your own CLAUDE.md, skills, agents
-# and hooks stay, also under a name the kit uses.
+# and hooks stay, also under a name the kit uses. The project files
+# (CLAUDE.project.md, EDIT_MAP.md, linear.md) hold your work and stay too.
 #
 # Flags:
 #   --dry-run        Show what would be removed; change nothing
-#   --keep-project   Preserve overlay (CLAUDE.project.md, EDIT_MAP.md, linear.md)
+#   --remove-project Also delete CLAUDE.project.md, EDIT_MAP.md and linear.md
+#   --keep-project   Keep them (the default; still accepted)
 #   --force          Remove without confirmation
 #
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
-TARGET="$PWD"; DRYRUN=0; KEEP_PROJECT=0; FORCE=0
+TARGET="$PWD"; DRYRUN=0; REMOVE_PROJECT=0; FORCE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRYRUN=1; shift ;;
-    --keep-project) KEEP_PROJECT=1; shift ;;
+    --remove-project) REMOVE_PROJECT=1; shift ;;
+    --keep-project) REMOVE_PROJECT=0; shift ;;
     --force) FORCE=1; shift ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown flag: $1" >&2; exit 2 ;;
     *) TARGET="$1"; shift ;;
   esac
@@ -42,7 +45,7 @@ for pair in DESIGN_MAP.md:.claude/hooks/motion-gate.sh .claude/hooks/secret-scan
   [ -e "$TARGET/$mark" ] && [ -e "$TARGET/$hook" ] || continue
   echo "uninstall: this folder also has another Claude kit ($mark and $hook). Nothing was removed." >&2
   echo "Both kits use CLAUDE.md and the same hook names, so this would delete that kit's rules and hooks too." >&2
-  echo "To remove this kit and keep the other: move $mark out of the folder, rerun this with --keep-project (the overlay files are shared), move $mark back, then rerun the other kit's install.sh with --force (the Code kit's with --upgrade) to restore its files. EDIT_MAP.md stays, so delete it if you no longer want it." >&2
+  echo "To remove this kit and keep the other: move $mark out of the folder, rerun this without --remove-project (the overlay files are shared), move $mark back, then rerun the other kit's install.sh with --force (the Code kit's with --upgrade) to restore its files. EDIT_MAP.md stays, so delete it if you no longer want it." >&2
   exit 2
 done
 
@@ -71,7 +74,8 @@ for rel in "${managed[@]}"; do
     esac
   fi
 done
-[ "$KEEP_PROJECT" = "0" ] && to_remove+=( "CLAUDE.project.md" "EDIT_MAP.md" "linear.md" )
+overlay=( "CLAUDE.project.md" "EDIT_MAP.md" "linear.md" )
+[ "$REMOVE_PROJECT" = "1" ] && to_remove+=( "${overlay[@]}" )
 
 # settings.json goes only if it is still exactly the kit's copy.
 SETTINGS_NOTE=""
@@ -98,6 +102,11 @@ done
 if [ "${#kept[@]}" -gt 0 ]; then
   for rel in "${kept[@]}"; do echo "  keep    $rel (not this kit's copy)"; done
   echo "  Kept files are yours, edited, or from another kit version. For another version, run that version's uninstall; otherwise delete by hand what you don't want."
+fi
+if [ "$REMOVE_PROJECT" = "0" ]; then
+  for rel in "${overlay[@]}"; do
+    [ -e "$TARGET/$rel" ] && echo "  keep    $rel (your project file; --remove-project deletes it)"
+  done
 fi
 [ -n "$SETTINGS_NOTE" ] && echo "$SETTINGS_NOTE"
 [ -d "$TARGET/.hook-state" ] && echo "  remove  .hook-state/"

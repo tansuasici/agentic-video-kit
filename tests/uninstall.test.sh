@@ -35,7 +35,7 @@ install "$d"; uninstall "$d"
 check "install then uninstall: your CLAUDE.md stays" is_mine "$d/CLAUDE.md"
 check "and is listed as kept" says "keep    CLAUDE.md"
 check "the kit's own files are gone" gone "$d/.claude"
-check "and the overlay" gone "$d/EDIT_MAP.md"
+check "the project files stay" [ -e "$d/EDIT_MAP.md" ]
 
 d=$(fresh); printf 'mine\n' > "$d/CLAUDE.md"
 install "$d"; uninstall "$d" --force
@@ -58,13 +58,26 @@ out=$(printf '{"tool_name":"Bash","tool_input":{"command":"ls"}}' | CLAUDE_PROJE
 check "an edited kit hook stays with its lib/ and still runs" [ "$code" -eq 0 ]
 check "unedited hooks are gone" gone "$d/.claude/hooks/session-start.sh"
 
+# ---- project files -----------------------------------------------------------
+
+for flag in "" --force --keep-project; do
+  d=$(fresh); printf 'mine\n' > "$d/linear.md"; install "$d"; printf 'mine\n' > "$d/EDIT_MAP.md"
+  uninstall "$d" ${flag:+"$flag"}
+  check "uninstall ${flag:-without flags}: your linear.md stays" is_mine "$d/linear.md"
+  check "uninstall ${flag:-without flags}: your EDIT_MAP.md stays" is_mine "$d/EDIT_MAP.md"
+done
+check "and they are listed as kept" says "keep    linear.md"
+
+d=$(fresh); install "$d"; uninstall "$d" --remove-project --dry-run
+check "--remove-project --dry-run removes nothing" [ -e "$d/linear.md" ]
+
 # ---- an untouched install ----------------------------------------------------
 
 d=$(fresh); install "$d"
 uninstall "$d" --dry-run
 check "--dry-run removes nothing" [ -e "$d/CLAUDE.md" ]
-uninstall "$d"
-check "an untouched install is removed completely" [ -z "$(ls -A "$d")" ]
+uninstall "$d" --remove-project
+check "--remove-project removes an untouched install completely" [ -z "$(ls -A "$d")" ]
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
