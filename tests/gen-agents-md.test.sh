@@ -31,6 +31,12 @@ check "no AGENTS.md: written" "$code $(tail -n 1 "$d/AGENTS.md")" "0 # rules"
 printf '# rules v2\n' > "$d/CLAUDE.md"; gen
 check "its own AGENTS.md: regenerated without --force" "$code $(tail -n 1 "$d/AGENTS.md")" "0 # rules v2"
 
+for name in Claude Agentic; do
+  fresh "$name"
+  printf '<!--\n  CLAUDE.md is the single source of truth for %s Video Kit.\n-->\n' "$name" > "$d/AGENTS.md"; gen
+  check "a file generated under the name $name Video Kit: regenerated" "$code $(tail -n 1 "$d/AGENTS.md")" "0 # rules"
+done
+
 fresh foreign; printf '# mine\n' > "$d/AGENTS.md"; gen
 check "a foreign AGENTS.md: stops, file untouched" "$code $(cat "$d/AGENTS.md")" "1 # mine"
 case "$err" in *"--force"*) ok "the refusal names --force on stderr" ;; *) bad "the refusal names --force on stderr" "  got: $err" ;; esac

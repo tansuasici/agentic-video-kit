@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# install.sh — Claude Video Kit installer
+# install.sh — Agentic Video Kit installer
 #
 # Copies the kit into a product repo. Run from inside a kit checkout:
 #
@@ -39,11 +39,11 @@ TARGET="$(cd "$TARGET" 2>/dev/null && pwd || echo "$TARGET")"
 if [ "$SRC" = "$TARGET" ]; then
   echo "install: refusing to install the kit into itself ($SRC)." >&2
   echo "Run this from your product repo, pointing at a kit checkout:" >&2
-  echo "  bash /path/to/claude-video-kit/install.sh \"\$PWD\"" >&2
+  echo "  bash /path/to/agentic-video-kit/install.sh \"\$PWD\"" >&2
   exit 2
 fi
 
-# Another Claude kit here uses the same CLAUDE.md and hook names. The map alone
+# Another Agentic kit here uses the same CLAUDE.md and hook names. The map alone
 # isn't enough to refuse: a repo can have its own DESIGN_MAP.md and no kit. So
 # each kit is two files only it ships; session-start.sh won't do, because this
 # kit installs one too. The Code Kit's minimal profile has no CODEBASE_MAP.md,
@@ -51,7 +51,7 @@ fi
 for pair in DESIGN_MAP.md:.claude/hooks/motion-gate.sh .claude/hooks/secret-scan.sh:.claude/hooks/commit-gate.sh MANUSCRIPT_MAP.md:.claude/hooks/citation-gate.sh MARKETING_MAP.md:.claude/hooks/publish-gate.sh; do
   mark="${pair%%:*}"; hook="${pair#*:}"
   [ -e "$TARGET/$mark" ] && [ -e "$TARGET/$hook" ] || continue
-  echo "install: this folder already has another Claude kit ($mark and $hook). Nothing was changed." >&2
+  echo "install: this folder already has another Agentic kit ($mark and $hook). Nothing was changed." >&2
   echo "Both kits use CLAUDE.md and the same hook names, so one kit's rules and checks would replace the other's, with or without --force." >&2
   echo "Install into a subfolder, and open Claude Code in that subfolder:" >&2
   echo "  bash \"$SRC/install.sh\" \"$TARGET/video\"" >&2
@@ -61,7 +61,7 @@ done
 say() { printf '%s\n' "$1"; }
 
 # kit_claude_md FILE: FILE is this kit's CLAUDE.md, maybe edited or from another
-# version. Every version has this heading; the other Claude kits don't.
+# version. Every version has this heading; the other Agentic kits don't.
 kit_claude_md() { grep -qxF '## Cardinal Rule: Source Footage Is Read-Only' "$1" 2>/dev/null; }
 
 # backup REL: copy the target's REL to this run's .kit-backup/ folder before it
@@ -112,7 +112,7 @@ do_cp() {  # do_cp SRC_REL [overlay]  (file or dir); overlay files are never rep
 }
 
 say ""
-say "Claude Video Kit → $TARGET"
+say "Agentic Video Kit → $TARGET"
 say "  source: $SRC"
 [ "$DRYRUN" = "1" ] && say "  (dry run — no changes)"
 say ""

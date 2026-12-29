@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# uninstall.sh — remove Claude Video Kit from a product repo
+# uninstall.sh — remove Agentic Video Kit from a product repo
 #
 #   bash uninstall.sh [TARGET_DIR] [flags]
 #
@@ -37,13 +37,13 @@ if [ "$SRC" = "$TARGET" ]; then
   exit 2
 fi
 
-# Files are removed by name, and another Claude kit uses the same names for its
+# Files are removed by name, and another Agentic kit uses the same names for its
 # CLAUDE.md and hooks. Removing them here would switch that kit's checks off.
 # Each kit is two files only it ships, as in install.sh.
 for pair in DESIGN_MAP.md:.claude/hooks/motion-gate.sh .claude/hooks/secret-scan.sh:.claude/hooks/commit-gate.sh MANUSCRIPT_MAP.md:.claude/hooks/citation-gate.sh MARKETING_MAP.md:.claude/hooks/publish-gate.sh; do
   mark="${pair%%:*}"; hook="${pair#*:}"
   [ -e "$TARGET/$mark" ] && [ -e "$TARGET/$hook" ] || continue
-  echo "uninstall: this folder also has another Claude kit ($mark and $hook). Nothing was removed." >&2
+  echo "uninstall: this folder also has another Agentic kit ($mark and $hook). Nothing was removed." >&2
   echo "Both kits use CLAUDE.md and the same hook names, so this would delete that kit's rules and hooks too." >&2
   echo "To remove this kit and keep the other: move $mark out of the folder, rerun this without --remove-project (the overlay files are shared), move $mark back, then rerun the other kit's install.sh with --force (the Code kit's with --upgrade) to restore its files. EDIT_MAP.md stays, so delete it if you no longer want it." >&2
   exit 2
@@ -88,7 +88,7 @@ if [ -e "$TARGET/.claude/settings.json" ]; then
 fi
 
 echo ""
-echo "Claude Video Kit uninstall → $TARGET"
+echo "Agentic Video Kit uninstall → $TARGET"
 [ "$DRYRUN" = "1" ] && echo "  (dry run)"
 echo ""
 n=0

@@ -31,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # upgrade.test.sh installs the v0.1.0 tag
       - run: bash tests/hooks/session-start.test.sh
       - run: bash tests/hooks/prompt-router.test.sh
       - run: bash tests/hooks/branch-protect.test.sh

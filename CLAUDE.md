@@ -17,7 +17,7 @@ At the start of every session, load context in tiers. Do not load everything at 
 
 **Tier 2: If continuing work**
 3. Read `linear.md`. Look at **Now** only; Next and Later are not this session's work.
-4. If the project has a `video-brief.md` (written by Claude Marketing Kit or by hand), read it. It is input, not a requirement: the kit works without one.
+4. If the project has a `video-brief.md` (written by Agentic Marketing Kit or by hand), read it. It is input, not a requirement: the kit works without one.
 
 Before doing anything, restate the current editing task in 1–2 sentences.
 Never cut before Tier 1 is loaded. If `EDIT_MAP.md` is still the empty
@@ -70,7 +70,7 @@ Approval for one call is not approval for the next. Generated material is an ass
 
 ## No Publishing
 This kit stops at `renders/`. It does not upload, post or schedule anything.
-Publishing goes through Claude Marketing Kit's approval gate, or the user does it by hand.
+Publishing goes through Agentic Marketing Kit's approval gate, or the user does it by hand.
 
 ---
 

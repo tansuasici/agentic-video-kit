@@ -1,5 +1,5 @@
 {
-  "description": "Claude Video Kit hooks, run from the plugin. The installed kit wires the same scripts in .claude/settings.json.",
+  "description": "Agentic Video Kit hooks, run from the plugin. The installed kit wires the same scripts in .claude/settings.json.",
   "hooks": {
     "SessionStart": [
       {

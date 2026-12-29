@@ -29,7 +29,7 @@ PR and CHANGELOG the workflow writes.
 
 ```bash
 npx release-please@17 release-pr --token="$(gh auth token)" \
-  --repo-url=tansuasici/claude-video-kit --target-branch=main \
+  --repo-url=tansuasici/agentic-video-kit --target-branch=main \
   --config-file=release-please-config.json --manifest-file=.release-please-manifest.json
 ```
 
@@ -39,7 +39,7 @@ squash-merge it. Then tag main and create the GitHub release:
 ```bash
 git checkout main && git pull
 npx release-please@17 github-release --token="$(gh auth token)" \
-  --repo-url=tansuasici/claude-video-kit --target-branch=main \
+  --repo-url=tansuasici/agentic-video-kit --target-branch=main \
   --config-file=release-please-config.json --manifest-file=.release-please-manifest.json
 ```
 
@@ -68,7 +68,7 @@ npm publish --access public
 ```
 
 npm asks for approval in the browser. Check the result with
-`npm view @tansuasici/claude-video-kit version`.
+`npm view @tansuasici/agentic-video-kit version`.
 
 ## Docs site
 

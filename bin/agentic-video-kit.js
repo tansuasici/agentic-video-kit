@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 //
-// claude-video-kit — npx entry point (cvk)
+// agentic-video-kit — npx entry point (cvk)
 //
 // Thin Node shim over install.sh, so the kit installs the same way whether
 // invoked via npx or a git clone.
 //
-//   npx @tansuasici/claude-video-kit init [--upgrade|--gitignore|--dry-run|--force]
-//   npx @tansuasici/claude-video-kit skills
-//   npx @tansuasici/claude-video-kit --version
+//   npx @tansuasici/agentic-video-kit init [--upgrade|--gitignore|--dry-run|--force]
+//   npx @tansuasici/agentic-video-kit skills
+//   npx @tansuasici/agentic-video-kit --version
 //
 'use strict';
 
@@ -83,7 +83,7 @@ switch (cmd) {
   case '--help':
   case '-h':
   default:
-    console.log(`claude-video-kit ${version()}
+    console.log(`agentic-video-kit ${version()}
 
 Usage:
   cvk init [--upgrade|--gitignore|--dry-run|--force]   Install the kit into the current dir
@@ -91,6 +91,6 @@ Usage:
   cvk skills                                            List available /skills
   cvk --version                                         Print version
 
-Docs: https://claudevideokit.tansuasici.com`);
+Docs: https://agenticvideokit.tansuasici.com`);
     process.exit(cmd && !['--help', '-h'].includes(cmd) ? 2 : 0);
 }

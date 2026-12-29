@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# emit.sh — Shared output helper for Claude Video Kit hooks
+# emit.sh — Shared output helper for Agentic Video Kit hooks
 #
 # Usage:
 #

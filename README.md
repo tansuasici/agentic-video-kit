@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Claude Video Kit" width="160">
+  <img src="assets/logo.png" alt="Agentic Video Kit" width="160">
 </p>
 
-<h1 align="center">Claude Video Kit</h1>
+<h1 align="center">Agentic Video Kit</h1>
 
 <p align="center">Drop-in templates that make Claude Code edit video like a careful editor: source footage stays untouched, every asset has a licence on record, every render is measured before it counts.</p>
 
 <p align="center">
-  <a href="https://github.com/tansuasici/claude-video-kit/blob/main/CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/tansuasici/agentic-video-kit/blob/main/CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@tansuasici/claude-video-kit"><img src="https://img.shields.io/npm/v/@tansuasici/claude-video-kit?color=4d7c0f" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/@tansuasici/agentic-video-kit"><img src="https://img.shields.io/npm/v/@tansuasici/agentic-video-kit?color=4d7c0f" alt="npm version"></a>
   <img src="https://img.shields.io/badge/license-MIT-4d7c0f" alt="MIT">
 </p>
 
@@ -43,7 +43,7 @@ file to `work/` or `renders/`. On top of that:
 - Paid generation shows the cost and waits for your yes.
 - Numbers and claims on screen need a source.
 
-The kit doesn't publish. It stops at `renders/`; you, or Claude Marketing
+The kit doesn't publish. It stops at `renders/`; you, or Agentic Marketing
 Kit's approval gate, take it from there.
 
 ## Requirements
@@ -59,7 +59,7 @@ macOS first; no GPU needed.
 From your project folder:
 
 ```bash
-npx @tansuasici/claude-video-kit init
+npx @tansuasici/agentic-video-kit init
 ```
 
 Then start a Claude Code session and fill in `EDIT_MAP.md` (project, source
@@ -69,8 +69,8 @@ session.
 ### From a clone
 
 ```bash
-git clone https://github.com/tansuasici/claude-video-kit ~/claude-video-kit
-bash ~/claude-video-kit/install.sh "$PWD"
+git clone https://github.com/tansuasici/agentic-video-kit ~/agentic-video-kit
+bash ~/agentic-video-kit/install.sh "$PWD"
 ```
 
 ### As a Claude Code plugin
@@ -78,7 +78,7 @@ bash ~/claude-video-kit/install.sh "$PWD"
 Inside Claude Code:
 
 ```
-/plugin marketplace add tansuasici/claude-plugins
+/plugin marketplace add tansuasici/agentic-plugins
 /plugin install video-kit@tansuasici
 ```
 
@@ -97,18 +97,18 @@ map in your repo, use npx or the clone.
 | `--gitignore` | Keep the kit out of your repo (also ignores `work/` and `renders/`) |
 | `--dry-run` | Print what would happen; change nothing |
 
-These work with `npx @tansuasici/claude-video-kit init` and with `install.sh`.
+These work with `npx @tansuasici/agentic-video-kit init` and with `install.sh`.
 
 Your overlay (`EDIT_MAP.md`, `CLAUDE.project.md`, `linear.md`) is never
 overwritten, and neither is a `CLAUDE.md` the kit didn't write. Before the
 installer changes any other file that differs from the kit's copy, it saves
-yours in `.kit-backup/<time>/` and lists it. `npx @tansuasici/claude-video-kit uninstall` (or
-`bash ~/claude-video-kit/uninstall.sh "$PWD"` from a clone) asks first, then
+yours in `.kit-backup/<time>/` and lists it. `npx @tansuasici/agentic-video-kit uninstall` (or
+`bash ~/agentic-video-kit/uninstall.sh "$PWD"` from a clone) asks first, then
 deletes the kit's files. Your overlay stays; `--remove-project` deletes it too.
 A kit file that no longer matches the kit's copy, such as your own `CLAUDE.md`,
 stays and is listed.
 
-### Next to another Claude kit
+### Next to another Agentic kit
 
 The Code, Research, Design and Marketing kits use the same `CLAUDE.md` and the
 same hook names, so two kits can't share a folder. `install.sh` and
@@ -119,13 +119,13 @@ Install this kit into a subfolder instead, and open Claude Code in that
 subfolder:
 
 ```bash
-bash ~/claude-video-kit/install.sh "$PWD/video"
+bash ~/agentic-video-kit/install.sh "$PWD/video"
 cd video && claude
 ```
 
 Hooks only run from the folder the session opened in.
 
-### With Claude Marketing Kit
+### With Agentic Marketing Kit
 
 The two kits share one file, `video-brief.md`: Marketing Kit writes the script,
 the channel and the evidence; this kit reads it before selecting and cutting.
@@ -158,8 +158,8 @@ linear.md                 open work: Now / Next / Later (created on install)
 
 ## Contributing
 
-PRs welcome. Open an issue first for a new skill or flow. Run `bash scripts/validate.sh` before you push; [RELEASING.md](https://github.com/tansuasici/claude-video-kit/blob/main/RELEASING.md) has the checks and the release steps.
+PRs welcome. Open an issue first for a new skill or flow. Run `bash scripts/validate.sh` before you push; [RELEASING.md](https://github.com/tansuasici/agentic-video-kit/blob/main/RELEASING.md) has the checks and the release steps.
 
 ## License
 
-MIT. See [LICENSE](https://github.com/tansuasici/claude-video-kit/blob/main/LICENSE).
+MIT. See [LICENSE](https://github.com/tansuasici/agentic-video-kit/blob/main/LICENSE).
