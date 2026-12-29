@@ -22,7 +22,7 @@ render() {
   cat <<'HEAD'
 <!--
   Generated from CLAUDE.md — DO NOT EDIT BY HAND.
-  CLAUDE.md is the single source of truth for Claude Video Kit.
+  CLAUDE.md is the single source of truth for Agentic Video Kit.
   Regenerate with: bash scripts/gen-agents-md.sh
 -->
 
