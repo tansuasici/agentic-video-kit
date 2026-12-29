@@ -39,9 +39,18 @@ COMMAND=$(parse_json_field "command")
 BLOCKED=false
 REASON=""
 
-# Destructive file operations — catch rm -rf, rm -r -f, rm --recursive --force, etc.
-# The optional (--\s+)? handles the POSIX end-of-options separator (e.g. rm -rf -- /)
-RM_RECURSIVE='rm\s+(-[a-zA-Z]*r[a-zA-Z]*\s+(-[a-zA-Z]+\s+)*|-r\s+-f\s+|-f\s+-r\s+|--recursive\s+(-f\s+|--force\s+)?|-r\s+--force\s+)(--\s+)?'
+# Destructive file operations. RM_RECURSIVE matches rm with a recursive flag
+# (-rf, -r -f, -Rf, --recursive --force, ...) up to the start of any one of its
+# targets, so `rm -rf dist /` counts too. A word that starts with # begins a
+# comment and < or > a redirect: `rm -rf dist > /dev/null` has one target.
+WORD='[^;&|<>#[:space:]][^;&|<>[:space:]]*\s+'
+RM_RECURSIVE="(^|[^[:alnum:]_-])rm\s+(${WORD})*(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\s+(${WORD})*[\"']?"
+# What may follow a target: a closing quote, then a space, an operator, a
+# redirect, a closing bracket or the end.
+END="[\"']?([[:space:];&|<>)\`]|$)"
+
+# git rm --cached deletes no files, so it isn't judged as an rm.
+RM_TEXT=$(sed -E 's/git[[:space:]]+rm[[:space:]][^;&|]*--cached/git-rm-cached/g' <<< "$COMMAND")
 
 # Absolute system directories that must never be recursively deleted. Deeper,
 # project-local paths (e.g. /home/u/app/node_modules, /tmp/build) stay allowed —
@@ -49,35 +58,36 @@ RM_RECURSIVE='rm\s+(-[a-zA-Z]*r[a-zA-Z]*\s+(-[a-zA-Z]+\s+)*|-r\s+-f\s+|-f\s+-r\s
 RM_SYS_DIRS='etc|usr|var|bin|sbin|lib|lib64|opt|boot|dev|proc|sys|root|srv|System|Library|Applications|private|Network|Volumes|cores'
 
 # rm -rf /   or   rm -rf /*   (whole filesystem)
-if grep -qE "${RM_RECURSIVE}/(\\*|[[:space:]]*($|[;&|]))" <<< "$COMMAND"; then
+if grep -qE "${RM_RECURSIVE}/+[.*]?${END}" <<< "$RM_TEXT"; then
   BLOCKED=true
   REASON="Recursive delete on root directory"
 fi
 
 # rm -rf /etc , /usr/local , sudo rm -rf /etc/nginx — any system path
-if grep -qE "${RM_RECURSIVE}/(${RM_SYS_DIRS})(/|[[:space:]]|[;&|]|$)" <<< "$COMMAND"; then
+if grep -qE "${RM_RECURSIVE}/(${RM_SYS_DIRS})(/|${END})" <<< "$RM_TEXT"; then
   BLOCKED=true
   REASON="Recursive delete on a system directory"
 fi
 
-# Whole home directory: ~ , ~/Documents , \$HOME , /home/<user> , /Users/<user>.
+# Whole home directory: ~ , ~/ , ~/Documents , \$HOME , /home/<user> , /Users/<user>.
 # Deeper paths (~/proj/dist, /home/u/app/node_modules) remain allowed.
-if grep -qE "${RM_RECURSIVE}(~|\\\$HOME|\\\$\{HOME\})(/[^/[:space:];&|]+)?([[:space:]]|[;&|]|$)" <<< "$COMMAND"; then
+if grep -qE "${RM_RECURSIVE}(~|\\\$HOME|\\\$\{HOME\})[\"']?(/[^/[:space:];&|<>\"']*)?/?${END}" <<< "$RM_TEXT"; then
   BLOCKED=true
   REASON="Recursive delete on home directory"
 fi
 
-if grep -qE "${RM_RECURSIVE}/(home|Users)(/[^/[:space:];&|]+)?([[:space:]]|[;&|]|$)" <<< "$COMMAND"; then
+if grep -qE "${RM_RECURSIVE}/(home|Users)(/[^/[:space:];&|<>\"']*)?/?${END}" <<< "$RM_TEXT"; then
   BLOCKED=true
   REASON="Recursive delete on home directory"
 fi
 
-if grep -qE "${RM_RECURSIVE}\\.\s*($|[;&|])" <<< "$COMMAND"; then
+# . , ./ , ./* , .. , ../.. — but not ./dist or ../other
+if grep -qE "${RM_RECURSIVE}\.\.?(/\.\.)*(/\*?)?${END}" <<< "$RM_TEXT"; then
   BLOCKED=true
-  REASON="Recursive delete on current directory"
+  REASON="Recursive delete on current directory or its parent"
 fi
 
-if grep -qE "${RM_RECURSIVE}\\*" <<< "$COMMAND"; then
+if grep -qE "${RM_RECURSIVE}\\*" <<< "$RM_TEXT"; then
   BLOCKED=true
   REASON="Recursive delete with wildcard"
 fi
@@ -119,7 +129,7 @@ fi
 # chmod/chown -R on the filesystem root or a system directory. Recursive perms
 # on app/home paths (/srv/app, /var/www, /home/u/app) stay allowed — those are
 # routine for deploys and were false-positives under the old `.*\s+/` matcher.
-if grep -qE '(chmod|chown)\s+-R\s+([^;&|]*\s)?/((etc|usr|bin|sbin|lib|lib64|boot|dev|proc|sys|root|System|Library)(/|[[:space:]]|[;&|]|$)|[[:space:]]*($|[;&|]))' <<< "$COMMAND"; then
+if grep -qE '(chmod|chown)\s+-R\s+([^;&|]*\s)?/((etc|usr|bin|sbin|lib|lib64|boot|dev|proc|sys|root|System|Library)(/|[[:space:]]|[;&|]|$)|([[:space:];&|<>)]|$))' <<< "$COMMAND"; then
   BLOCKED=true
   REASON="Recursive permission change on a system directory"
 fi

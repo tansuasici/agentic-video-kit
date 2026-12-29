@@ -56,6 +56,43 @@ blocks 'rm -rf /Users/someone'          "Recursive delete on home directory"
 blocks 'rm -rf .'                       "Recursive delete on current directory"
 blocks 'rm -rf *'                       "Recursive delete with wildcard"
 blocks 'rm -rf --no-preserve-root /x'   "rm --no-preserve-root"
+
+# A target counts wherever it stands and whatever follows it.
+blocks 'rm -rf / 2>/dev/null'           "Recursive delete on root directory"
+blocks 'rm -rf / > log'                 "Recursive delete on root directory"
+blocks 'rm -rf / tmp'                   "Recursive delete on root directory"
+blocks 'rm -rf / # clean up'            "Recursive delete on root directory"
+blocks 'rm -rf dist /'                  "Recursive delete on root directory"
+blocks 'rm -rf "/"'                     "Recursive delete on root directory"
+blocks "rm -rf '/'"                     "Recursive delete on root directory"
+blocks '(rm -rf /)'                     "Recursive delete on root directory"
+blocks 'rm -Rf /'                       "Recursive delete on root directory"
+blocks 'rm -v -rf /'                    "Recursive delete on root directory"
+blocks 'rm -rf //'                      "Recursive delete on root directory"
+blocks 'rm -rf dist /etc'               "Recursive delete on a system directory"
+blocks 'rm -rf "/usr"'                  "Recursive delete on a system directory"
+blocks 'rm -rf ~/'                      "Recursive delete on home directory"
+blocks 'rm -rf ~/Documents/ 2>/dev/null' "Recursive delete on home directory"
+# shellcheck disable=SC2016  # literal $HOME is the point
+blocks 'rm -rf "$HOME"/'                "Recursive delete on home directory"
+blocks 'rm -rf /Users/someone/'         "Recursive delete on home directory"
+blocks 'rm -rf . x'                     "Recursive delete on current directory"
+blocks 'rm -rf ./'                      "Recursive delete on current directory"
+blocks 'rm -rf ./*'                     "Recursive delete on current directory"
+blocks 'rm -rf ..'                      "Recursive delete on current directory"
+blocks 'git rm -r --cached . && rm -rf /' "Recursive delete on root directory"
+
+allows 'rm -rf dist > /dev/null'
+allows 'rm -rf dist 2>/dev/null'
+allows 'rm -rf dist 2> /dev/null && ls /'
+allows 'rm -rf dist # frees space in / and .'
+allows 'rm -rf dist build .next .cache'
+allows 'rm -rf ../other/dist'
+allows 'rm -rf "./my dist"'
+allows 'rm -rf ~/proj/dist/'
+allows 'rm -f /tmp/a.log'
+allows 'git rm -r --cached .'
+allows 'confirm -r .'
 allows 'rm -rf node_modules'
 allows 'rm -rf ./dist'
 allows 'rm -rf ~/proj/dist'
@@ -73,6 +110,7 @@ blocks 'mysql -e "TRUNCATE TABLE logs"' "SQL TRUNCATE"
 blocks 'docker system prune -a'         "Docker system prune -a"
 blocks 'sudo chmod -R 777 /'            "Recursive permission change"
 blocks 'chown -R me /usr/local'         "Recursive permission change"
+blocks 'chmod -R 777 / 2>/dev/null'     "Recursive permission change"
 allows 'git reset --soft HEAD~1'
 allows 'git clean -n'
 allows 'chmod -R 755 /var/www/app'
