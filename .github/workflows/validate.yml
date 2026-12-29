@@ -38,3 +38,4 @@ jobs:
       - run: bash tests/install-other-kit.test.sh
       - run: bash tests/gen-agents-md.test.sh
       - run: bash tests/uninstall.test.sh
+      - run: bash tests/upgrade.test.sh

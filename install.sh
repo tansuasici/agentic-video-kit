@@ -14,6 +14,9 @@
 #   --force       Replace existing kit-managed files (the overlay is never
 #                 overwritten; .claude/settings.json is merged, not replaced)
 #
+# --upgrade and --force never touch a CLAUDE.md the kit didn't write. Any other
+# file that differs is first copied to .kit-backup/<UTC time>/.
+#
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
@@ -26,7 +29,7 @@ while [ $# -gt 0 ]; do
     --gitignore) GITIGNORE=1; shift ;;
     --dry-run) DRYRUN=1; shift ;;
     --force) FORCE=1; shift ;;
-    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown flag: $1" >&2; exit 2 ;;
     *) TARGET="$1"; shift ;;
   esac
@@ -56,6 +59,27 @@ for pair in DESIGN_MAP.md:.claude/hooks/motion-gate.sh .claude/hooks/secret-scan
 done
 
 say() { printf '%s\n' "$1"; }
+
+# kit_claude_md FILE: FILE is this kit's CLAUDE.md, maybe edited or from another
+# version. Every version has this heading; the other Claude kits don't.
+kit_claude_md() { grep -qxF '## Cardinal Rule: Source Footage Is Read-Only' "$1" 2>/dev/null; }
+
+# backup REL: copy the target's REL to this run's .kit-backup/ folder before it
+# is replaced. The folder ignores itself in git.
+BACKUP_DIR=""; BACKED_UP=()
+backup() {
+  if [ -z "$BACKUP_DIR" ]; then
+    local stamp n=1
+    stamp=".kit-backup/$(date -u +%Y%m%dT%H%M%SZ)"; BACKUP_DIR="$stamp"
+    while [ -e "$TARGET/$BACKUP_DIR" ]; do n=$((n + 1)); BACKUP_DIR="$stamp-$n"; done
+    mkdir -p "$TARGET/$BACKUP_DIR"
+    [ -e "$TARGET/.kit-backup/.gitignore" ] || printf '*\n' > "$TARGET/.kit-backup/.gitignore"
+  fi
+  mkdir -p "$(dirname "$TARGET/$BACKUP_DIR/$1")"
+  cp -p "$TARGET/$1" "$TARGET/$BACKUP_DIR/$1"
+  BACKED_UP+=( "$1" )
+}
+
 do_cp() {  # do_cp SRC_REL [overlay]  (file or dir); overlay files are never replaced; honors --dry-run
   local rel="$1" overlay="${2:-0}"
   local from="$SRC/$rel" to="$TARGET/$rel"
@@ -68,8 +92,18 @@ do_cp() {  # do_cp SRC_REL [overlay]  (file or dir); overlay files are never rep
   if [ "$overlay" = "1" ] && [ -e "$to" ]; then
     say "  skip (overlay, kept)   $rel"; return 0
   fi
-  if [ -e "$to" ] && [ "$FORCE" = "0" ] && [ "$UPGRADE" = "0" ]; then
-    say "  exists (use --force / --upgrade to replace)  $rel"; return 0
+  if [ -e "$to" ]; then
+    if cmp -s "$from" "$to"; then say "  unchanged  $rel"; return 0; fi
+    if [ "$rel" = "CLAUDE.md" ] && ! kit_claude_md "$to"; then
+      say "  keep (your own file)   $rel"; return 0
+    fi
+    if [ "$FORCE" = "0" ] && [ "$UPGRADE" = "0" ]; then
+      say "  exists (use --force / --upgrade to replace)  $rel"; return 0
+    fi
+    if [ "$DRYRUN" = "1" ]; then say "  would back up and replace  $rel"; return 0; fi
+    backup "$rel"
+    # Replace a symlink itself; copying through it would overwrite its target.
+    if [ -L "$to" ]; then rm "$to"; fi
   fi
   if [ "$DRYRUN" = "1" ]; then say "  would copy  $rel"; return 0; fi
   mkdir -p "$(dirname "$to")"
@@ -98,11 +132,11 @@ if [ ! -e "$TARGET/$SETTINGS" ]; then
 elif [ "$DRYRUN" = "1" ]; then
   say "  would merge kit hooks into  $SETTINGS"
 elif command -v python3 >/dev/null 2>&1; then
-  if python3 - "$SRC/$SETTINGS" "$TARGET/$SETTINGS" <<'PY'
+  merged=$(mktemp)
+  if python3 - "$SRC/$SETTINGS" "$TARGET/$SETTINGS" "$merged" <<'PY'
 import json, sys
 kit = json.load(open(sys.argv[1]))
-path = sys.argv[2]
-user = json.load(open(path))
+user = json.load(open(sys.argv[2]))
 before = json.dumps(user, sort_keys=True)
 hooks = user.setdefault("hooks", {})
 for event, groups in kit.get("hooks", {}).items():
@@ -112,21 +146,29 @@ for event, groups in kit.get("hooks", {}).items():
         if new:
             hooks.setdefault(event, []).append(dict(g, hooks=new))
 if json.dumps(user, sort_keys=True) != before:
-    with open(path, "w") as f:
+    with open(sys.argv[3], "w") as f:
         json.dump(user, f, indent=2)
         f.write("\n")
 PY
-  then say "  merged kit hooks into  $SETTINGS"
+  then
+    if [ -s "$merged" ]; then
+      backup "$SETTINGS"
+      cat "$merged" > "$TARGET/$SETTINGS"
+      say "  merged kit hooks into  $SETTINGS"
+    else
+      say "  unchanged  $SETTINGS (kit hooks already in)"
+    fi
   else say "  WARNING: could not parse $SETTINGS; add the \"hooks\" block from $SRC/$SETTINGS by hand"
   fi
+  rm -f "$merged"
 else
   say "  WARNING: $SETTINGS exists and python3 is missing; add the \"hooks\" block from $SRC/$SETTINGS by hand"
 fi
 
 # CLAUDE.md that isn't the kit's means the kit's rules never load.
-if [ -e "$TARGET/CLAUDE.md" ] && ! cmp -s "$SRC/CLAUDE.md" "$TARGET/CLAUDE.md" && [ "$FORCE" = "0" ] && [ "$UPGRADE" = "0" ]; then
+if [ -e "$TARGET/CLAUDE.md" ] && ! kit_claude_md "$TARGET/CLAUDE.md"; then
   say "  WARNING: your own CLAUDE.md was kept, so the kit's rules will not load."
-  say "           Move your rules into CLAUDE.project.md, then rerun with --force."
+  say "           To load them, move your rules into CLAUDE.project.md, rename your CLAUDE.md, then rerun this."
 fi
 
 # Project overlay (never overwritten once it exists)
@@ -172,6 +214,12 @@ if [ "$GITIGNORE" = "1" ] && [ "$DRYRUN" = "0" ]; then
     grep -qxF "$line" "$GI" 2>/dev/null || echo "$line" >> "$GI"
   done
   say "  updated .gitignore"
+fi
+
+if [ -n "$BACKUP_DIR" ]; then
+  say ""
+  say "Changed files that differed from the kit's copy. Your earlier copies are in $BACKUP_DIR/:"
+  for rel in "${BACKED_UP[@]}"; do say "  $rel"; done
 fi
 
 say ""

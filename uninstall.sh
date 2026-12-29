@@ -109,6 +109,7 @@ if [ "$REMOVE_PROJECT" = "0" ]; then
   done
 fi
 [ -n "$SETTINGS_NOTE" ] && echo "$SETTINGS_NOTE"
+[ -d "$TARGET/.kit-backup" ] && echo "  keep    .kit-backup/ (your earlier copies of files an install or upgrade changed)"
 [ -d "$TARGET/.hook-state" ] && echo "  remove  .hook-state/"
 [ "$n" = "0" ] && [ ! -d "$TARGET/.hook-state" ] && { echo "  nothing to remove"; exit 0; }
 

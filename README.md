@@ -92,15 +92,17 @@ map in your repo, use npx or the clone.
 
 | Flag | Description |
 |------|-------------|
-| `--upgrade` | Update kit-managed files |
-| `--force` | Replace kit files that already exist |
+| `--upgrade` | Update kit-managed files; one that differs is backed up first |
+| `--force` | Replace kit files that already exist; one that differs is backed up first |
 | `--gitignore` | Keep the kit out of your repo (also ignores `work/` and `renders/`) |
 | `--dry-run` | Print what would happen; change nothing |
 
 These work with `npx @tansuasici/claude-video-kit init` and with `install.sh`.
 
 Your overlay (`EDIT_MAP.md`, `CLAUDE.project.md`, `linear.md`) is never
-overwritten. `npx @tansuasici/claude-video-kit uninstall` (or
+overwritten, and neither is a `CLAUDE.md` the kit didn't write. Before the
+installer changes any other file that differs from the kit's copy, it saves
+yours in `.kit-backup/<time>/` and lists it. `npx @tansuasici/claude-video-kit uninstall` (or
 `bash ~/claude-video-kit/uninstall.sh "$PWD"` from a clone) asks first, then
 deletes the kit's files. Your overlay stays; `--remove-project` deletes it too.
 A kit file that no longer matches the kit's copy, such as your own `CLAUDE.md`,
