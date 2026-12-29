@@ -78,7 +78,7 @@ bash ~/agentic-video-kit/install.sh "$PWD"
 Inside Claude Code:
 
 ```
-/plugin marketplace add tansuasici/claude-plugins
+/plugin marketplace add tansuasici/agentic-plugins
 /plugin install video-kit@tansuasici
 ```
 
