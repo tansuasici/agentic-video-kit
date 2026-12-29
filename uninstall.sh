@@ -101,7 +101,7 @@ for rel in ${to_remove[@]+"${to_remove[@]}"}; do
 done
 if [ "${#kept[@]}" -gt 0 ]; then
   for rel in "${kept[@]}"; do echo "  keep    $rel (not this kit's copy)"; done
-  echo "  Kept files are yours, edited, or from another kit version. For another version, run that version's uninstall; otherwise delete by hand what you don't want."
+  echo "  Kept files are yours, edited, or from another kit version. If they are from another version, run install.sh --upgrade first, then this again; otherwise delete by hand what you don't want."
 fi
 if [ "$REMOVE_PROJECT" = "0" ]; then
   for rel in "${overlay[@]}"; do

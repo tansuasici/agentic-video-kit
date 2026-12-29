@@ -82,6 +82,48 @@ git -C "$repo" checkout -q -b feat/y
 allows "bare push on a feature branch"    "$(run 'git push' "$repo")"
 allows "push origin HEAD on a feature branch" "$(run 'git push origin HEAD' "$repo")"
 
+# ---- long commands -----------------------------------------------------------
+# A match must hold however much text follows or precedes it.
+
+filler=$(printf 'echo filler line %05d\n' {1..6000})  # over 100 KB
+if [ "${#filler}" -gt 102400 ]; then ok "the filler is over 100 KB"; else bad "the filler is over 100 KB" "  ${#filler} bytes"; fi
+blocks "push origin main, then 100 KB more" "$(run 'git push origin main'$'\n'"$filler")" "Direct push to main/master"
+blocks "100 KB, then push origin main"      "$(run "$filler"$'\n'"git push origin main")" "Direct push to main/master"
+blocks "push origin main in one 100 KB line" "$(run "git push origin main $(tr '\n' ' ' <<< "$filler")")" "Direct push to main/master"
+allows "100 KB of commands that are not pushes" "$(run "$filler")"
+
+# A hook that times out doesn't block, so many lines must stay quick. "push" in
+# every line rules out a cheap word test in place of matching git push itself.
+many=$(printf 'echo push %d\n' {1..7000})
+start=$SECONDS
+blocks "7,000 lines, then push origin main" "$(run "$many"$'\n'"git push origin main")" "Direct push to main/master"
+took=$((SECONDS - start))
+if [ "$took" -le 10 ]; then ok "and within 10 seconds"; else bad "and within 10 seconds" "  took ${took}s"; fi
+
+pushes=$(printf 'git push origin feat/x%.0s\n' {1..7000})
+start=$SECONDS
+blocks "7,000 feature pushes, then push origin main" "$(run "$pushes"$'\n'"git push origin main")" "Direct push to main/master"
+allows "7,000 feature pushes"               "$(run "$pushes")"
+took=$((SECONDS - start))
+if [ "$took" -le 10 ]; then ok "and both within 10 seconds"; else bad "and both within 10 seconds" "  took ${took}s"; fi
+blocks "a lease on one push doesn't cover another" "$(run 'git push --force-with-lease origin feat/x; git push --force origin feat/y')" "Force push detected"
+
+# ---- no temp file can be written (full disk, read-only sandbox) ----------------
+# Only exit 2 blocks. A file size limit of 0 makes every file write fail.
+
+nofile() {  # COMMAND DIR → "exit=N|stdout=|stderr=..."
+  local json err code
+  json=$(python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]}}))' "$1")
+  err=$(printf '%s' "$json" | (trap '' XFSZ; ulimit -f 0; cd "$2" && CLAUDE_PROJECT_DIR="$2" "$HOOK") 2>&1 >/dev/null); code=$?
+  printf 'exit=%s|stdout=|stderr=%s' "$code" "$err"
+}
+if (trap '' XFSZ; ulimit -f 0; echo x > "$nolib/probe") 2>/dev/null; then bad "file writes fail in this test" "  a write went through"; else ok "file writes fail in this test"; fi
+git -C "$repo" checkout -q main
+blocks "no temp files: push origin main"  "$(nofile 'git push origin main' "$repo")"      "Direct push to main/master"
+blocks "no temp files: force push"        "$(nofile 'git push --force origin feat/x' "$repo")" "Force push detected"
+blocks "no temp files: bare push on main" "$(nofile 'git push' "$repo")"                  "bare 'git push' would push"
+allows "no temp files: feature push"      "$(nofile 'git push origin feat/x' "$repo")"
+
 # ---- other input -------------------------------------------------------------
 
 allows "commands that are not pushes"     "$(run 'git status')"

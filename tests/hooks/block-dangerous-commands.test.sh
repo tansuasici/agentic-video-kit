@@ -56,6 +56,43 @@ blocks 'rm -rf /Users/someone'          "Recursive delete on home directory"
 blocks 'rm -rf .'                       "Recursive delete on current directory"
 blocks 'rm -rf *'                       "Recursive delete with wildcard"
 blocks 'rm -rf --no-preserve-root /x'   "rm --no-preserve-root"
+
+# A target counts wherever it stands and whatever follows it.
+blocks 'rm -rf / 2>/dev/null'           "Recursive delete on root directory"
+blocks 'rm -rf / > log'                 "Recursive delete on root directory"
+blocks 'rm -rf / tmp'                   "Recursive delete on root directory"
+blocks 'rm -rf / # clean up'            "Recursive delete on root directory"
+blocks 'rm -rf dist /'                  "Recursive delete on root directory"
+blocks 'rm -rf "/"'                     "Recursive delete on root directory"
+blocks "rm -rf '/'"                     "Recursive delete on root directory"
+blocks '(rm -rf /)'                     "Recursive delete on root directory"
+blocks 'rm -Rf /'                       "Recursive delete on root directory"
+blocks 'rm -v -rf /'                    "Recursive delete on root directory"
+blocks 'rm -rf //'                      "Recursive delete on root directory"
+blocks 'rm -rf dist /etc'               "Recursive delete on a system directory"
+blocks 'rm -rf "/usr"'                  "Recursive delete on a system directory"
+blocks 'rm -rf ~/'                      "Recursive delete on home directory"
+blocks 'rm -rf ~/Documents/ 2>/dev/null' "Recursive delete on home directory"
+# shellcheck disable=SC2016  # literal $HOME is the point
+blocks 'rm -rf "$HOME"/'                "Recursive delete on home directory"
+blocks 'rm -rf /Users/someone/'         "Recursive delete on home directory"
+blocks 'rm -rf . x'                     "Recursive delete on current directory"
+blocks 'rm -rf ./'                      "Recursive delete on current directory"
+blocks 'rm -rf ./*'                     "Recursive delete on current directory"
+blocks 'rm -rf ..'                      "Recursive delete on current directory"
+blocks 'git rm -r --cached . && rm -rf /' "Recursive delete on root directory"
+
+allows 'rm -rf dist > /dev/null'
+allows 'rm -rf dist 2>/dev/null'
+allows 'rm -rf dist 2> /dev/null && ls /'
+allows 'rm -rf dist # frees space in / and .'
+allows 'rm -rf dist build .next .cache'
+allows 'rm -rf ../other/dist'
+allows 'rm -rf "./my dist"'
+allows 'rm -rf ~/proj/dist/'
+allows 'rm -f /tmp/a.log'
+allows 'git rm -r --cached .'
+allows 'confirm -r .'
 allows 'rm -rf node_modules'
 allows 'rm -rf ./dist'
 allows 'rm -rf ~/proj/dist'
@@ -73,10 +110,48 @@ blocks 'mysql -e "TRUNCATE TABLE logs"' "SQL TRUNCATE"
 blocks 'docker system prune -a'         "Docker system prune -a"
 blocks 'sudo chmod -R 777 /'            "Recursive permission change"
 blocks 'chown -R me /usr/local'         "Recursive permission change"
+blocks 'chmod -R 777 / 2>/dev/null'     "Recursive permission change"
 allows 'git reset --soft HEAD~1'
 allows 'git clean -n'
 allows 'chmod -R 755 /var/www/app'
 allows 'docker system prune'
+
+# ---- long commands -----------------------------------------------------------
+# A match must hold however much text follows or precedes it.
+
+filler=$(printf 'echo filler line %05d\n' {1..6000})  # over 100 KB
+if [ "${#filler}" -gt 102400 ]; then ok "the filler is over 100 KB"; else bad "the filler is over 100 KB" "  ${#filler} bytes"; fi
+blocks_long() {  # label command reason
+  local r; r=$(run "$2")
+  case "$r" in
+    "exit=2|stdout=|stderr=BLOCKED: $3"*) ok "$1" ;;
+    *) bad "$1" "  got: ${r:0:200}" ;;
+  esac
+}
+for c in 'rm -rf /' 'git reset --hard'; do
+  case "$c" in rm*) why="Recursive delete on root directory" ;; *) why="git reset --hard" ;; esac
+  blocks_long "blocks: $c, then 100 KB more" "$c"$'\n'"$filler" "$why"
+  blocks_long "blocks: 100 KB, then $c"      "$filler"$'\n'"$c" "$why"
+done
+r=$(run "$filler")
+if [ "$r" = "exit=0|stdout=|stderr=" ]; then ok "allows: 100 KB of harmless commands"; else bad "allows: 100 KB of harmless commands" "  got: ${r:0:200}"; fi
+
+# ---- no temp file can be written (full disk, read-only sandbox) ----------------
+# Only exit 2 blocks. A file size limit of 0 makes every file write fail.
+
+nofile() {  # COMMAND DIR → "exit=N|stdout=|stderr=..."
+  local json err code
+  json=$(python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]}}))' "$1")
+  err=$(printf '%s' "$json" | (trap '' XFSZ; ulimit -f 0; cd "$2" && CLAUDE_PROJECT_DIR="$2" "$HOOK") 2>&1 >/dev/null); code=$?
+  printf 'exit=%s|stdout=|stderr=%s' "$code" "$err"
+}
+if (trap '' XFSZ; ulimit -f 0; echo x > "$nolib/probe") 2>/dev/null; then bad "file writes fail in this test" "  a write went through"; else ok "file writes fail in this test"; fi
+for c in 'rm -rf /' 'git reset --hard' 'psql -c "drop table users"'; do
+  r=$(nofile "$c" "$proj")
+  case "$r" in "exit=2|"*"BLOCKED: "*) ok "blocks without temp files: $c" ;; *) bad "blocks without temp files: $c" "  got: $r" ;; esac
+done
+r=$(nofile 'ls' "$proj")
+if [ "$r" = "exit=0|stdout=|stderr=" ]; then ok "allows without temp files: ls"; else bad "allows without temp files: ls" "  got: $r"; fi
 
 # ---- other input -------------------------------------------------------------
 

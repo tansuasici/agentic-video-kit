@@ -89,10 +89,10 @@ for skill in .claude/skills/*/SKILL.md; do
   [ -f "$skill" ] || continue
   dir=$(basename "$(dirname "$skill")")
   front=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } NR > 1' "$skill")
-  if ! printf '%s\n' "$front" | grep -qx "name: $dir"; then
+  if ! grep -qx "name: $dir" <<< "$front"; then
     echo "FAIL $skill: frontmatter needs \`name: $dir\`"
     fail=1
-  elif ! printf '%s\n' "$front" | grep -qE '^description: *[^ >|]'; then
+  elif ! grep -qE '^description: *[^ >|]' <<< "$front"; then
     echo "FAIL $skill: frontmatter needs a one-line \`description:\`"
     fail=1
   else
@@ -104,10 +104,10 @@ for agent in .claude/agents/*.md; do
   [ -f "$agent" ] || continue
   stem=$(basename "$agent" .md)
   front=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } NR > 1' "$agent")
-  if ! printf '%s\n' "$front" | grep -qx "name: $stem"; then
+  if ! grep -qx "name: $stem" <<< "$front"; then
     echo "FAIL $agent: frontmatter needs \`name: $stem\`"
     fail=1
-  elif ! printf '%s\n' "$front" | grep -qE '^description: *[^ >|]'; then
+  elif ! grep -qE '^description: *[^ >|]' <<< "$front"; then
     echo "FAIL $agent: frontmatter needs a one-line \`description:\`"
     fail=1
   else

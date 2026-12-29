@@ -22,7 +22,7 @@ is_kits()  { cmp -s "$KIT/$1" "$d/$1"; }
 says()     { [[ "$out" == *"$1"* ]]; }
 fresh()    { d=$(mktemp -d "$work/repo.XXXXXX"); }
 install()  { out=$(bash "$KIT/install.sh" "$d" "$@" 2>&1); code=$?; }
-backup_of() { find "$d/.kit-backup" -path "*/$1" 2>/dev/null | head -n 1; }
+backup_of() { find "$d/.kit-backup" -path "*/$1" 2>/dev/null | sed -n 1p; }
 snapshot() { (cd "$d" && find . -type f -exec cksum {} + | LC_ALL=C sort); }
 
 for flag in --upgrade --force; do
