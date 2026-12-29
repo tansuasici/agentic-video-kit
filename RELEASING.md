@@ -33,7 +33,9 @@ npx release-please@17 release-pr --token="$(gh auth token)" \
   --config-file=release-please-config.json --manifest-file=.release-please-manifest.json
 ```
 
-Add `--dry-run` to see what it would do. Review the release PR it opens and
+Add `--dry-run` to see what it would do. On the PR's branch, run
+`git fetch --tags && bash scripts/released-sums.sh` and commit the result:
+`uninstall.sh` needs the checksums of the releases before this one. Review the release PR it opens and
 squash-merge it. Then tag main and create the GitHub release:
 
 ```bash
@@ -47,7 +49,8 @@ npx release-please@17 github-release --token="$(gh auth token)" \
 
 1. On a branch, set the version everywhere it is written:
    `bash scripts/set-version.sh 0.2.0` (VERSION, package.json, plugin.json,
-   marketplace.json, the release-please manifest).
+   marketplace.json, the release-please manifest). It also updates
+   `.kit-released.sha256`, so run `git fetch --tags` first.
 2. Add a `## 0.2.0 (YYYY-MM-DD)` section to the top of `CHANGELOG.md`, in the
    format of the sections below it.
 3. Open a PR named `chore(main): release 0.2.0` and squash-merge it.

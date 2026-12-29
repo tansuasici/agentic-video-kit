@@ -5,7 +5,7 @@
 #   bash uninstall.sh [TARGET_DIR] [flags]
 #
 # Removes only the files the kit installs (listed from this kit checkout), and
-# only while they still match the kit's copy. Your own CLAUDE.md, skills, agents
+# only while they still match the kit's copy or an earlier release's. Your own CLAUDE.md, skills, agents
 # and hooks stay, also under a name the kit uses. The project files
 # (CLAUDE.project.md, EDIT_MAP.md, linear.md) hold your work and stay too.
 #
@@ -58,12 +58,32 @@ if [ -d "$SRC/agent_docs" ]; then
   while IFS= read -r f; do managed+=( "${f#"$SRC"/}" ); done < <(find "$SRC/agent_docs" -type f | sort)
 fi
 
-# A file that differs from the kit's copy is the user's own (a plain install
-# never replaces it), edited, or from another kit version: keep it and say so.
+# Checksums of what earlier releases installed, so their files can go without an
+# upgrade first. Files only they had are candidates too.
+RELEASED="$SRC/.kit-released.sha256"
+if [ -f "$RELEASED" ]; then
+  while IFS= read -r rel; do
+    [ "$rel" != ".claude/settings.json" ] && [ ! -e "$SRC/$rel" ] && managed+=( "$rel" )
+  done < <(cut -c67- "$RELEASED" | sort -u)
+fi
+
+sum_of() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum < "$1"; else shasum -a 256 < "$1"; fi 2>/dev/null | cut -c1-64
+}
+# is_kits REL: the target's REL is this kit's copy, or exactly what a release installed
+is_kits() {
+  cmp -s "$SRC/$1" "$TARGET/$1" && return 0
+  local sum
+  [ -f "$RELEASED" ] && [ -f "$TARGET/$1" ] && sum=$(sum_of "$TARGET/$1") && [ -n "$sum" ] \
+    && grep -qxF "$sum  $1" "$RELEASED"
+}
+
+# Any other file is the user's own (a plain install never replaces it), edited,
+# or from a version that isn't in the list: keep it and say so.
 to_remove=(); kept=(); keep_lib=0
 for rel in "${managed[@]}"; do
   [ -e "$TARGET/$rel" ] || continue
-  if cmp -s "$SRC/$rel" "$TARGET/$rel"; then
+  if is_kits "$rel"; then
     to_remove+=( "$rel" )
   else
     kept+=( "$rel" )
@@ -77,10 +97,10 @@ done
 overlay=( "CLAUDE.project.md" "EDIT_MAP.md" "linear.md" )
 [ "$REMOVE_PROJECT" = "1" ] && to_remove+=( "${overlay[@]}" )
 
-# settings.json goes only if it is still exactly the kit's copy.
+# settings.json goes only if it is still exactly what the kit installed.
 SETTINGS_NOTE=""
 if [ -e "$TARGET/.claude/settings.json" ]; then
-  if cmp -s "$SRC/.claude/settings.json" "$TARGET/.claude/settings.json"; then
+  if is_kits ".claude/settings.json"; then
     to_remove+=( ".claude/settings.json" )
   else
     SETTINGS_NOTE="  keep    .claude/settings.json (changed since install; remove the kit's \"hooks\" entries by hand)"

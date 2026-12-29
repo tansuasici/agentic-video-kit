@@ -28,4 +28,6 @@ set_json .claude-plugin/plugin.json '.version = $v'
 set_json .claude-plugin/marketplace.json '.metadata.version = $v | .plugins[0].version = $v'
 set_json .release-please-manifest.json '.["."] = $v'
 
+bash scripts/released-sums.sh
+
 echo "set-version: $version written to VERSION, package.json, plugin.json, marketplace.json and the release-please manifest"

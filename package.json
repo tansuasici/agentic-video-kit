@@ -40,6 +40,7 @@
     "CHANGELOG.md",
     "install.sh",
     "uninstall.sh",
+    ".kit-released.sha256",
     "VERSION",
     "LICENSE",
     "!**/__pycache__/**"
