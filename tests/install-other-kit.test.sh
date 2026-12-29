@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# install-other-kit.test.sh — install.sh and uninstall.sh next to another Claude kit
+# install-other-kit.test.sh — install.sh and uninstall.sh next to another Agentic kit
 #
 # Usage: bash tests/install-other-kit.test.sh
 #        OTHER_KITS=/dir bash tests/install-other-kit.test.sh
@@ -56,7 +56,7 @@ refuses() {
   local before out code
   before=$(snapshot "$dir")
   out=$(bash "$KIT/$script" "$dir" "$@" 2>&1 </dev/null); code=$?
-  if [ "$code" -eq 2 ] && [[ "$out" == *"another Claude kit"* ]] && [ "$(snapshot "$dir")" = "$before" ]; then
+  if [ "$code" -eq 2 ] && [[ "$out" == *"another Agentic kit"* ]] && [ "$(snapshot "$dir")" = "$before" ]; then
     ok "$label"
   else
     bad "$label" "  exit=$code: $out"

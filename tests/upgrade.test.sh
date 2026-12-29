@@ -82,5 +82,27 @@ out=$(bash "$KIT/uninstall.sh" "$d" --force 2>&1)
 check "uninstall keeps the backups" [ -n "$(backup_of CLAUDE.md)" ]
 check "and lists them" says "keep    .kit-backup/"
 
+# ---- from 0.1.0, the last release under the old name (Claude Video Kit) -------
+
+old="$work/old"; mkdir "$old"
+if git archive v0.1.0 2>/dev/null | tar -x -C "$old" 2>/dev/null && [ -e "$old/install.sh" ]; then
+  fresh; out=$(bash "$old/install.sh" "$d" 2>&1); printf 'mine\n' > "$d/EDIT_MAP.md"
+  check "0.1.0 is installed under the old name" says "Claude Video Kit"
+  install --upgrade
+  check "0.1.0, then --upgrade: exits 0" [ "$code" = "0" ]
+  differ=""
+  for f in CLAUDE.md $(git ls-files "$HOOKS"); do is_kits "$f" || differ="$differ $f"; done
+  check "every kit file is the new one" [ -z "$differ" ]
+  check "your EDIT_MAP.md stays" is_mine "$d/EDIT_MAP.md"
+  check "each hook is wired once" [ "$(jq '[.hooks[][].hooks[].command] | length - (unique | length)' "$d/.claude/settings.json")" = "0" ]
+  out=$(bash "$KIT/uninstall.sh" "$d" --force 2>&1); code=$?
+  check "then uninstall: exits 0" [ "$code" = "0" ]
+  check "no kit file is left" gone "$d/CLAUDE.md"
+  check "no .claude folder is left" gone "$d/.claude"
+  check "your EDIT_MAP.md still stays" is_mine "$d/EDIT_MAP.md"
+else
+  bad "0.1.0 can be unpacked" "  tag v0.1.0 is missing here; run: git fetch --tags"
+fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

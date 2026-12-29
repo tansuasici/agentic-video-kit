@@ -51,7 +51,7 @@ jobs:
   # CHANGELOG, repo stats, and generated skill docs (pulled from this repo at build
   # time), so a new tag should refresh it. Fires a repository_dispatch the web repo's
   # Deploy workflow listens for. Requires repo secret WEB_DISPATCH_TOKEN (a PAT with
-  # `contents:write` + `actions:write` on tansuasici/claude-video-kit-web).
+  # `contents:write` + `actions:write` on tansuasici/agentic-video-kit-web).
   # continue-on-error so a missing/expired token never blocks the release itself.
   dispatch-web:
     name: Trigger web deploy
@@ -65,6 +65,6 @@ jobs:
           GH_TOKEN: ${{ secrets.WEB_DISPATCH_TOKEN }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
-          gh api repos/tansuasici/claude-video-kit-web/dispatches \
+          gh api repos/tansuasici/agentic-video-kit-web/dispatches \
             -f event_type=kit-release \
             -f client_payload[tag]="$TAG"

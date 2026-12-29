@@ -62,7 +62,7 @@ fi
 
 # Publishing
 if has 'publish|upload|post (it|this|now)|schedule|go live'; then
-  append "[No publishing] This kit stops at renders/. Publishing goes through Claude Marketing Kit's approval gate or the user."
+  append "[No publishing] This kit stops at renders/. Publishing goes through Agentic Marketing Kit's approval gate or the user."
 fi
 
 [ -z "$REMINDERS" ] && exit 0
