@@ -88,6 +88,11 @@ prompt-router hooks stay silent in a project without an `EDIT_MAP.md`, so
 sessions that aren't editing video get no reminders. To get the rules and the
 map in your repo, use npx or the clone.
 
+If you installed `claude-video-kit@claude-video-kit` from this repo's own
+marketplace, Claude Code moves you to the new name, `agentic-video-kit`, when it
+updates the marketplace. The first session after that can start without the
+hooks: run `/reload-plugins` once, or start a new session.
+
 ### Installer options
 
 | Flag | Description |
