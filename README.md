@@ -102,8 +102,9 @@ These work with `npx @tansuasici/claude-video-kit init` and with `install.sh`.
 Your overlay (`EDIT_MAP.md`, `CLAUDE.project.md`, `linear.md`) is never
 overwritten. `npx @tansuasici/claude-video-kit uninstall` (or
 `bash ~/claude-video-kit/uninstall.sh "$PWD"` from a clone) asks first, then
-deletes only the files the kit installed; `--keep-project` also keeps the
-overlay.
+deletes the kit's files and the overlay; `--keep-project` keeps the overlay.
+A kit file that no longer matches the kit's copy, such as your own `CLAUDE.md`,
+stays and is listed.
 
 ### Next to another Claude kit
 

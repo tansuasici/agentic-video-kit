@@ -37,3 +37,4 @@ jobs:
       - run: bash tests/hooks/block-dangerous-commands.test.sh
       - run: bash tests/install-other-kit.test.sh
       - run: bash tests/gen-agents-md.test.sh
+      - run: bash tests/uninstall.test.sh
