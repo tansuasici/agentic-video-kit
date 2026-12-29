@@ -34,8 +34,6 @@ TOOL_NAME=$(parse_json_field "tool_name")
 COMMAND=$(parse_json_field "command")
 [ -z "$COMMAND" ] && exit 0
 
-# Feed grep with <<<, not a pipe: under pipefail, grep -q exits at the first match,
-# the writer of a long text gets SIGPIPE, and the match would count as no match.
 BLOCKED=false
 REASON=""
 
@@ -50,7 +48,7 @@ RM_RECURSIVE="(^|[^[:alnum:]_-])rm\s+(${WORD})*(-[a-zA-Z]*[rR][a-zA-Z]*|--recurs
 END="[\"']?([[:space:];&|<>)\`]|$)"
 
 # git rm --cached deletes no files, so it isn't judged as an rm.
-RM_TEXT=$(sed -E 's/git[[:space:]]+rm[[:space:]][^;&|]*--cached/git-rm-cached/g' <<< "$COMMAND")
+RM_TEXT=$(printf '%s\n' "$COMMAND" | sed -E 's/git[[:space:]]+rm[[:space:]][^;&|]*--cached/git-rm-cached/g')
 
 # Absolute system directories that must never be recursively deleted. Deeper,
 # project-local paths (e.g. /home/u/app/node_modules, /tmp/build) stay allowed —
@@ -58,70 +56,70 @@ RM_TEXT=$(sed -E 's/git[[:space:]]+rm[[:space:]][^;&|]*--cached/git-rm-cached/g'
 RM_SYS_DIRS='etc|usr|var|bin|sbin|lib|lib64|opt|boot|dev|proc|sys|root|srv|System|Library|Applications|private|Network|Volumes|cores'
 
 # rm -rf /   or   rm -rf /*   (whole filesystem)
-if grep -qE "${RM_RECURSIVE}/+[.*]?${END}" <<< "$RM_TEXT"; then
+if matches "$RM_TEXT" -E "${RM_RECURSIVE}/+[.*]?${END}"; then
   BLOCKED=true
   REASON="Recursive delete on root directory"
 fi
 
 # rm -rf /etc , /usr/local , sudo rm -rf /etc/nginx — any system path
-if grep -qE "${RM_RECURSIVE}/(${RM_SYS_DIRS})(/|${END})" <<< "$RM_TEXT"; then
+if matches "$RM_TEXT" -E "${RM_RECURSIVE}/(${RM_SYS_DIRS})(/|${END})"; then
   BLOCKED=true
   REASON="Recursive delete on a system directory"
 fi
 
 # Whole home directory: ~ , ~/ , ~/Documents , \$HOME , /home/<user> , /Users/<user>.
 # Deeper paths (~/proj/dist, /home/u/app/node_modules) remain allowed.
-if grep -qE "${RM_RECURSIVE}(~|\\\$HOME|\\\$\{HOME\})[\"']?(/[^/[:space:];&|<>\"']*)?/?${END}" <<< "$RM_TEXT"; then
+if matches "$RM_TEXT" -E "${RM_RECURSIVE}(~|\\\$HOME|\\\$\{HOME\})[\"']?(/[^/[:space:];&|<>\"']*)?/?${END}"; then
   BLOCKED=true
   REASON="Recursive delete on home directory"
 fi
 
-if grep -qE "${RM_RECURSIVE}/(home|Users)(/[^/[:space:];&|<>\"']*)?/?${END}" <<< "$RM_TEXT"; then
+if matches "$RM_TEXT" -E "${RM_RECURSIVE}/(home|Users)(/[^/[:space:];&|<>\"']*)?/?${END}"; then
   BLOCKED=true
   REASON="Recursive delete on home directory"
 fi
 
 # . , ./ , ./* , .. , ../.. — but not ./dist or ../other
-if grep -qE "${RM_RECURSIVE}\.\.?(/\.\.)*(/\*?)?${END}" <<< "$RM_TEXT"; then
+if matches "$RM_TEXT" -E "${RM_RECURSIVE}\.\.?(/\.\.)*(/\*?)?${END}"; then
   BLOCKED=true
   REASON="Recursive delete on current directory or its parent"
 fi
 
-if grep -qE "${RM_RECURSIVE}\\*" <<< "$RM_TEXT"; then
+if matches "$RM_TEXT" -E "${RM_RECURSIVE}\\*"; then
   BLOCKED=true
   REASON="Recursive delete with wildcard"
 fi
 
 # --no-preserve-root exists only to defeat rm's built-in root guard
-if grep -qE -- '--no-preserve-root' <<< "$COMMAND"; then
+if matches "$COMMAND" -E -- '--no-preserve-root'; then
   BLOCKED=true
   REASON="rm --no-preserve-root bypasses root protection"
 fi
 
 # Git history destruction
-if grep -qE 'git\s+reset\s+--hard' <<< "$COMMAND"; then
+if matches "$COMMAND" -E 'git\s+reset\s+--hard'; then
   BLOCKED=true
   REASON="git reset --hard discards all uncommitted changes"
 fi
 
-if grep -qE 'git\s+clean\s+(-[a-zA-Z]*f[a-zA-Z]*d|-[a-zA-Z]*d[a-zA-Z]*f|-[a-zA-Z]*f\s+-[a-zA-Z]*d|-[a-zA-Z]*d\s+-[a-zA-Z]*f)' <<< "$COMMAND"; then
+if matches "$COMMAND" -E 'git\s+clean\s+(-[a-zA-Z]*f[a-zA-Z]*d|-[a-zA-Z]*d[a-zA-Z]*f|-[a-zA-Z]*f\s+-[a-zA-Z]*d|-[a-zA-Z]*d\s+-[a-zA-Z]*f)'; then
   BLOCKED=true
   REASON="git clean -fd permanently deletes untracked files"
 fi
 
 # Database destruction
-if grep -qiE 'DROP\s+(TABLE|DATABASE|SCHEMA)\b' <<< "$COMMAND"; then
+if matches "$COMMAND" -iE 'DROP\s+(TABLE|DATABASE|SCHEMA)\b'; then
   BLOCKED=true
   REASON="SQL DROP statement — destructive database operation"
 fi
 
-if grep -qiE 'TRUNCATE\s+TABLE\b' <<< "$COMMAND"; then
+if matches "$COMMAND" -iE 'TRUNCATE\s+TABLE\b'; then
   BLOCKED=true
   REASON="SQL TRUNCATE — deletes all rows permanently"
 fi
 
 # Docker destruction
-if grep -qE 'docker\s+system\s+prune\s+-a' <<< "$COMMAND"; then
+if matches "$COMMAND" -E 'docker\s+system\s+prune\s+-a'; then
   BLOCKED=true
   REASON="Docker system prune -a removes all unused images and containers"
 fi
@@ -129,7 +127,7 @@ fi
 # chmod/chown -R on the filesystem root or a system directory. Recursive perms
 # on app/home paths (/srv/app, /var/www, /home/u/app) stay allowed — those are
 # routine for deploys and were false-positives under the old `.*\s+/` matcher.
-if grep -qE '(chmod|chown)\s+-R\s+([^;&|]*\s)?/((etc|usr|bin|sbin|lib|lib64|boot|dev|proc|sys|root|System|Library)(/|[[:space:]]|[;&|]|$)|([[:space:];&|<>)]|$))' <<< "$COMMAND"; then
+if matches "$COMMAND" -E '(chmod|chown)\s+-R\s+([^;&|]*\s)?/((etc|usr|bin|sbin|lib|lib64|boot|dev|proc|sys|root|System|Library)(/|[[:space:]]|[;&|]|$)|([[:space:];&|<>)]|$))'; then
   BLOCKED=true
   REASON="Recursive permission change on a system directory"
 fi

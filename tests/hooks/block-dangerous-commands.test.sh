@@ -136,6 +136,23 @@ done
 r=$(run "$filler")
 if [ "$r" = "exit=0|stdout=|stderr=" ]; then ok "allows: 100 KB of harmless commands"; else bad "allows: 100 KB of harmless commands" "  got: ${r:0:200}"; fi
 
+# ---- no temp file can be written (full disk, read-only sandbox) ----------------
+# Only exit 2 blocks. A file size limit of 0 makes every file write fail.
+
+nofile() {  # COMMAND DIR → "exit=N|stdout=|stderr=..."
+  local json err code
+  json=$(python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]}}))' "$1")
+  err=$(printf '%s' "$json" | (trap '' XFSZ; ulimit -f 0; cd "$2" && CLAUDE_PROJECT_DIR="$2" "$HOOK") 2>&1 >/dev/null); code=$?
+  printf 'exit=%s|stdout=|stderr=%s' "$code" "$err"
+}
+if (trap '' XFSZ; ulimit -f 0; echo x > "$nolib/probe") 2>/dev/null; then bad "file writes fail in this test" "  a write went through"; else ok "file writes fail in this test"; fi
+for c in 'rm -rf /' 'git reset --hard' 'psql -c "drop table users"'; do
+  r=$(nofile "$c" "$proj")
+  case "$r" in "exit=2|"*"BLOCKED: "*) ok "blocks without temp files: $c" ;; *) bad "blocks without temp files: $c" "  got: $r" ;; esac
+done
+r=$(nofile 'ls' "$proj")
+if [ "$r" = "exit=0|stdout=|stderr=" ]; then ok "allows without temp files: ls"; else bad "allows without temp files: ls" "  got: $r"; fi
+
 # ---- other input -------------------------------------------------------------
 
 out=$(printf '{"tool_name":"Write","tool_input":{"command":"git reset --hard"}}' | CLAUDE_PROJECT_DIR="$proj" "$HOOK" 2>&1); code=$?

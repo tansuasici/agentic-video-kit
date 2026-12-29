@@ -25,3 +25,15 @@ parse_json_field() {
     echo "$INPUT" | grep -oE "\"${field}\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | sed -n '1{s/.*:[[:space:]]*"//;s/"$//;p;}' || true
   fi
 }
+
+# matches TEXT GREP_ARGS... — whether grep finds a match in TEXT.
+#
+# Not `echo "$TEXT" | grep -q`: grep -q stops at the first match, so with a long
+# TEXT the writer gets SIGPIPE, and under pipefail the match counts as a miss.
+# Not `grep -q <<< "$TEXT"` either: that needs a temp file, and is a miss when
+# none can be written. A guard hook lets the command through on a miss.
+matches() {
+  local text="$1"
+  shift
+  (set +o pipefail; printf '%s\n' "$text" 2>/dev/null | grep -q "$@")
+}
