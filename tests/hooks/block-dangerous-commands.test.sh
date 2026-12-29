@@ -78,6 +78,26 @@ allows 'git clean -n'
 allows 'chmod -R 755 /var/www/app'
 allows 'docker system prune'
 
+# ---- long commands -----------------------------------------------------------
+# A match must hold however much text follows or precedes it.
+
+filler=$(printf 'echo filler line %05d\n' {1..6000})  # over 100 KB
+if [ "${#filler}" -gt 102400 ]; then ok "the filler is over 100 KB"; else bad "the filler is over 100 KB" "  ${#filler} bytes"; fi
+blocks_long() {  # label command reason
+  local r; r=$(run "$2")
+  case "$r" in
+    "exit=2|stdout=|stderr=BLOCKED: $3"*) ok "$1" ;;
+    *) bad "$1" "  got: ${r:0:200}" ;;
+  esac
+}
+for c in 'rm -rf /' 'git reset --hard'; do
+  case "$c" in rm*) why="Recursive delete on root directory" ;; *) why="git reset --hard" ;; esac
+  blocks_long "blocks: $c, then 100 KB more" "$c"$'\n'"$filler" "$why"
+  blocks_long "blocks: 100 KB, then $c"      "$filler"$'\n'"$c" "$why"
+done
+r=$(run "$filler")
+if [ "$r" = "exit=0|stdout=|stderr=" ]; then ok "allows: 100 KB of harmless commands"; else bad "allows: 100 KB of harmless commands" "  got: ${r:0:200}"; fi
+
 # ---- other input -------------------------------------------------------------
 
 out=$(printf '{"tool_name":"Write","tool_input":{"command":"git reset --hard"}}' | CLAUDE_PROJECT_DIR="$proj" "$HOOK" 2>&1); code=$?

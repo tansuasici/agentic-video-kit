@@ -46,15 +46,20 @@ GIT_PUSH='git\s+(-c\s+\S+\s+)*push'
 # and `|`, so text after the push (a PR title, `--base main`) is never read as
 # the push target. `git push -u origin feat/x && gh pr create --base main` is a
 # feature-branch push.
+# Feed grep with <<<, not a pipe: under pipefail, grep -q exits at the first match,
+# the writer of a long text gets SIGPIPE, and the match would count as no match.
 check_segment() {
   local SEGMENT="$1"
-  echo "$SEGMENT" | grep -qE "${GIT_PUSH}" || return 0
+  # Cheap test first: a long command can have thousands of segments, and a hook
+  # that runs into its time limit doesn't block.
+  [[ "$SEGMENT" == *push* ]] || return 0
+  grep -qE "${GIT_PUSH}" <<< "$SEGMENT" || return 0
 
   # Check for force push (check first — always block regardless of branch)
   # Allow --force-with-lease (safer alternative) but block --force and -f
-  if echo "$SEGMENT" | grep -qE "${GIT_PUSH}\s+.*--force-with-lease"; then
+  if grep -qE "${GIT_PUSH}\s+.*--force-with-lease" <<< "$SEGMENT"; then
     : # Allow --force-with-lease (only overwrites if remote matches expectations)
-  elif echo "$SEGMENT" | grep -qE "${GIT_PUSH}\s+.*--force|${GIT_PUSH}\s+.*-f\b"; then
+  elif grep -qE "${GIT_PUSH}\s+.*--force|${GIT_PUSH}\s+.*-f\b" <<< "$SEGMENT"; then
     bump_branch_block
     echo "BLOCKED: Force push detected"
     echo ""
@@ -71,8 +76,8 @@ check_segment() {
   #   2. a refspec whose DESTINATION is protected:  HEAD:main | local:master |
   #      main:main   (pushing TO main). `git push origin main:feature` is allowed —
   #      that pushes local main to a feature branch, not to remote main.
-  if echo "$SEGMENT" | grep -qE "${GIT_PUSH}\s+(\S+\s+)*(main|master)([[:space:]]|[;&|]|$)" \
-    || echo "$SEGMENT" | grep -qE "${GIT_PUSH}\s+.*:(main|master)([[:space:]]|[;&|]|$)"; then
+  if grep -qE "${GIT_PUSH}\s+(\S+\s+)*(main|master)([[:space:]]|[;&|]|$)" <<< "$SEGMENT" \
+    || grep -qE "${GIT_PUSH}\s+.*:(main|master)([[:space:]]|[;&|]|$)" <<< "$SEGMENT"; then
     bump_branch_block
     echo "BLOCKED: Direct push to main/master branch"
     echo ""
@@ -83,7 +88,7 @@ check_segment() {
   fi
 
   # Check for `git push <remote> HEAD` when on main/master
-  if echo "$SEGMENT" | grep -qE "${GIT_PUSH}\s+\S+\s+HEAD\b"; then
+  if grep -qE "${GIT_PUSH}\s+\S+\s+HEAD\b" <<< "$SEGMENT"; then
     CURRENT_BRANCH=$(git branch --show-current 2>/dev/null) || CURRENT_BRANCH=""
     if [ "$CURRENT_BRANCH" = "main" ] || [ "$CURRENT_BRANCH" = "master" ]; then
       bump_branch_block
@@ -98,7 +103,7 @@ check_segment() {
 
   # Check for bare `git push` (no branch given) while on main/master. Tolerates
   # `-u`/`--set-upstream` and an explicit remote: `git push`, `git push -u origin`.
-  if echo "$SEGMENT" | grep -qE "^\s*${GIT_PUSH}(\s+(-u|--set-upstream))?(\s+origin)?\s*$"; then
+  if grep -qE "^\s*${GIT_PUSH}(\s+(-u|--set-upstream))?(\s+origin)?\s*$" <<< "$SEGMENT"; then
     CURRENT_BRANCH=$(git branch --show-current 2>/dev/null) || CURRENT_BRANCH=""
     if [ -z "$CURRENT_BRANCH" ]; then
       return 0  # Cannot determine branch, allow the push

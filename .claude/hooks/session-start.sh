@@ -57,12 +57,12 @@ table_row() {
 MAP="$ROOT/EDIT_MAP.md"
 PROJECT=$(section_line "$MAP" "Project")
 DELIVERY=$(table_row "$MAP" "Delivery")
-if [ -z "$PROJECT" ] || printf '%s' "$PROJECT" | grep -q '<'; then
+if [ -z "$PROJECT" ] || grep -q '<' <<< "$PROJECT"; then
   append_line "EDIT_MAP.md is still the template. Fill it in (project, source footage, delivery, assets) before cutting anything."
 else
   append_line "EDIT_MAP.md is filled in. Read it before editing. Source footage listed there is read-only."
   append_line "Project → $PROJECT"
-  [ -n "$DELIVERY" ] && ! printf '%s' "$DELIVERY" | grep -q '<' && append_line "Delivery → $DELIVERY"
+  [ -n "$DELIVERY" ] && ! grep -q '<' <<< "$DELIVERY" && append_line "Delivery → $DELIVERY"
 fi
 # Plugin install: the project didn't adopt the kit's CLAUDE.md, so its own rules
 # come first, including where it tracks tasks.

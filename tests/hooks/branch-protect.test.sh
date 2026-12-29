@@ -82,6 +82,16 @@ git -C "$repo" checkout -q -b feat/y
 allows "bare push on a feature branch"    "$(run 'git push' "$repo")"
 allows "push origin HEAD on a feature branch" "$(run 'git push origin HEAD' "$repo")"
 
+# ---- long commands -----------------------------------------------------------
+# A match must hold however much text follows or precedes it.
+
+filler=$(printf 'echo filler line %05d\n' {1..6000})  # over 100 KB
+if [ "${#filler}" -gt 102400 ]; then ok "the filler is over 100 KB"; else bad "the filler is over 100 KB" "  ${#filler} bytes"; fi
+blocks "push origin main, then 100 KB more" "$(run 'git push origin main'$'\n'"$filler")" "Direct push to main/master"
+blocks "100 KB, then push origin main"      "$(run "$filler"$'\n'"git push origin main")" "Direct push to main/master"
+blocks "push origin main in one 100 KB line" "$(run "git push origin main $(tr '\n' ' ' <<< "$filler")")" "Direct push to main/master"
+allows "100 KB of commands that are not pushes" "$(run "$filler")"
+
 # ---- other input -------------------------------------------------------------
 
 allows "commands that are not pushes"     "$(run 'git status')"
