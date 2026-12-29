@@ -132,7 +132,7 @@ Neither kit needs the other. Without a brief, you describe the cut in chat.
 
 | Hook | Event | Does |
 |---|---|---|
-| `session-start.sh` | SessionStart | In a project with `EDIT_MAP.md`: reports whether `EDIT_MAP.md` is filled, shows Project and the first Delivery row, lists `linear.md → Now`. |
+| `session-start.sh` | SessionStart | In a project with `EDIT_MAP.md`: reports whether `EDIT_MAP.md` is filled, shows Project and the first Delivery row, lists `linear.md → Now`. As a plugin, it also says that the project's own `AGENTS.md`/`CLAUDE.md` wins on conflict and that the project's own task tracker replaces `linear.md`. |
 | `prompt-router.sh` | UserPromptSubmit | In a project with `EDIT_MAP.md`: adds reminders for the edit map, read-only source, licences, render checks, paid generation, subtitle claims and publishing. |
 | `branch-protect.sh` | PreToolUse (Bash) | Blocks pushes to `main`/`master` and force-pushes. |
 | `block-dangerous-commands.sh` | PreToolUse (Bash) | Blocks destructive shell commands that are hard to reverse. |

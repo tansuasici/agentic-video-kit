@@ -142,8 +142,8 @@ if [ ! -e "$TARGET/linear.md" ]; then
 # linear.md
 
 > Open video work for this project. **Now** is this session's work; **Next**
-> is queued; **Later** is ideas noticed in passing. Single task file; don't
-> create `tasks/todo.md`.
+> is queued; **Later** is ideas noticed in passing. If the project tracks tasks
+> somewhere else, use that instead; don't keep two lists.
 
 ## Now
 

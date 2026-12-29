@@ -9,8 +9,5 @@
   },
   "repository": "https://github.com/tansuasici/claude-video-kit",
   "homepage": "https://claudevideokit.tansuasici.com",
-  "license": "MIT",
-  "skills": [
-    "./.claude/skills/"
-  ]
+  "license": "MIT"
 }

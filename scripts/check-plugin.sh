@@ -6,6 +6,8 @@
 # ignores an `agents` key in plugin.json. Hooks load from hooks/hooks.json, so
 # plugin.json must not also declare `hooks`. This script fails if:
 #   - plugin.json declares `agents` or `hooks`
+#   - plugin.json `skills` and .claude/skills/ don't go together: a declared path
+#     that doesn't exist is a load error, an undeclared folder never loads
 #   - agents/ drifts from .claude/agents/ (the copy the npx installer ships)
 #   - hooks/hooks.json drifts from the hooks in .claude/settings.json, or a
 #     hook command is not rooted at "${CLAUDE_PLUGIN_ROOT}"
@@ -33,7 +35,7 @@ else
 fi
 
 python3 - <<'EOF' || fail=1
-import json, sys
+import json, os, sys
 
 ok = True
 plugin = json.load(open(".claude-plugin/plugin.json"))
@@ -41,6 +43,16 @@ for key in ("agents", "hooks"):
     if key in plugin:
         print(f"FAIL plugin.json declares `{key}` — Claude Code loads it from the default path; remove the key")
         ok = False
+
+skills = plugin.get("skills", [])
+skills = [skills] if isinstance(skills, str) else skills
+for path in skills:
+    if not os.path.exists(path):
+        print(f"FAIL plugin.json `skills` path {path} does not exist: Claude Code reports a load error")
+        ok = False
+if os.path.isdir(".claude/skills") and "./.claude/skills/" not in skills:
+    print('FAIL .claude/skills/ exists but plugin.json lacks "skills": ["./.claude/skills/"], so the plugin would not load them')
+    ok = False
 
 root = '"${CLAUDE_PLUGIN_ROOT}"/'
 plugin_hooks = json.load(open("hooks/hooks.json"))["hooks"]
