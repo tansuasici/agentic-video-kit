@@ -50,10 +50,6 @@ GIT_PUSH='git\s+(-c\s+\S+\s+)*push'
 # the writer of a long text gets SIGPIPE, and the match would count as no match.
 check_segment() {
   local SEGMENT="$1"
-  # Cheap test first: a long command can have thousands of segments, and a hook
-  # that runs into its time limit doesn't block.
-  [[ "$SEGMENT" == *push* ]] || return 0
-  grep -qE "${GIT_PUSH}" <<< "$SEGMENT" || return 0
 
   # Check for force push (check first — always block regardless of branch)
   # Allow --force-with-lease (safer alternative) but block --force and -f
@@ -120,8 +116,13 @@ check_segment() {
   fi
 }
 
+# One grep picks the push segments. A process per segment is slow enough on a
+# long command for the hook to time out, and a hook that times out doesn't block.
+PUSHES=$(awk '{ gsub(/&&|\|\||;|\|/, "\n"); print }' <<< "$COMMAND" | grep -E "$GIT_PUSH" || true)
+[ -z "$PUSHES" ] && exit 0
+
 while IFS= read -r SEGMENT; do
   check_segment "$SEGMENT"
-done < <(printf '%s\n' "$COMMAND" | awk '{ gsub(/&&|\|\||;|\|/, "\n"); print }')
+done <<< "$PUSHES"
 
 exit 0

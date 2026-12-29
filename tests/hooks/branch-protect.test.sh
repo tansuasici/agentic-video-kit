@@ -92,6 +92,14 @@ blocks "100 KB, then push origin main"      "$(run "$filler"$'\n'"git push origi
 blocks "push origin main in one 100 KB line" "$(run "git push origin main $(tr '\n' ' ' <<< "$filler")")" "Direct push to main/master"
 allows "100 KB of commands that are not pushes" "$(run "$filler")"
 
+# A hook that times out doesn't block, so many lines must stay quick. "push" in
+# every line rules out a cheap word test in place of matching git push itself.
+many=$(printf 'echo push %d\n' {1..7000})
+start=$SECONDS
+blocks "7,000 lines, then push origin main" "$(run "$many"$'\n'"git push origin main")" "Direct push to main/master"
+took=$((SECONDS - start))
+if [ "$took" -le 10 ]; then ok "and within 10 seconds"; else bad "and within 10 seconds" "  took ${took}s"; fi
+
 # ---- other input -------------------------------------------------------------
 
 allows "commands that are not pushes"     "$(run 'git status')"
