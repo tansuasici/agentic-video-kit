@@ -110,8 +110,7 @@ installer changes any other file that differs from the kit's copy, it saves
 yours in `.kit-backup/<time>/` and lists it. `npx @tansuasici/agentic-video-kit uninstall` (or
 `bash ~/agentic-video-kit/uninstall.sh "$PWD"` from a clone) asks first, then
 deletes the kit's files. Your overlay stays; `--remove-project` deletes it too.
-A kit file that no longer matches the kit's copy, such as your own `CLAUDE.md`,
-stays and is listed.
+A file you wrote or edited, such as your own `CLAUDE.md`, stays and is listed.
 
 ### Next to another Agentic kit
 

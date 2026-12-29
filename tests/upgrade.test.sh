@@ -100,6 +100,31 @@ if git archive v0.1.0 2>/dev/null | tar -x -C "$old" 2>/dev/null && [ -e "$old/i
   check "no kit file is left" gone "$d/CLAUDE.md"
   check "no .claude folder is left" gone "$d/.claude"
   check "your EDIT_MAP.md still stays" is_mine "$d/EDIT_MAP.md"
+
+  # ---- uninstall 0.1.0 with this version, no upgrade in between ----------------
+  old_install() { fresh; bash "$old/install.sh" "$d" >/dev/null 2>&1; }
+  old_uninstall() { out=$(bash "$KIT/uninstall.sh" "$d" --force 2>&1); code=$?; }
+  left() { (cd "$d" && find . -type f | LC_ALL=C sort | tr '\n' ' '); }
+  old_install; old_uninstall
+  check "0.1.0, uninstall without an upgrade: only the project files stay" \
+    [ "$code $(left)" = "0 ./CLAUDE.project.md ./EDIT_MAP.md ./linear.md " ]
+  old_install; printf 'my rule\n' >> "$d/CLAUDE.md"; printf '# mine\n' >> "$d/$HOOKS/prompt-router.sh"; old_uninstall
+  check "an edited 0.1.0 CLAUDE.md stays" grep -qx "my rule" "$d/CLAUDE.md"
+  check "an edited 0.1.0 hook stays, with the lib it needs" [ -e "$d/$HOOKS/prompt-router.sh" -a -e "$d/$HOOKS/lib/json-parse.sh" ]
+  check "the unedited 0.1.0 hooks go" gone "$d/$HOOKS/branch-protect.sh"
+  old_install; cp "$old/$HOOKS/session-start.sh" "$d/$HOOKS/branch-protect.sh"; old_uninstall
+  check "a kit file under another kit file's name stays" [ -e "$d/$HOOKS/branch-protect.sh" ]
+
+  # every release in the list: each file it installed has a checksum
+  for tag in $(git tag --list 'v[0-9]*'); do
+    [ "$tag" = "v$(cut -d' ' -f1 VERSION)" ] && continue
+    rm -rf "$work/rel"; mkdir "$work/rel"; git archive "$tag" | tar -x -C "$work/rel"
+    unlisted=""
+    for f in $(cd "$work/rel" && find CLAUDE.md .claude -type f); do
+      grep -qF "$(shasum -a 256 < "$work/rel/$f" | cut -c1-64)  $f" .kit-released.sha256 || unlisted="$unlisted $f"
+    done
+    check "$tag: every installed file is in .kit-released.sha256$unlisted" [ -z "$unlisted" ]
+  done
 else
   bad "0.1.0 can be unpacked" "  tag v0.1.0 is missing here; run: git fetch --tags"
 fi

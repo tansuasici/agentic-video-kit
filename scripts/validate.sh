@@ -23,6 +23,9 @@ git ls-files -z '*.sh' | xargs -0 shellcheck
 step "AGENTS.md matches CLAUDE.md"
 bash scripts/gen-agents-md.sh --check
 
+step "checksums of earlier releases"
+bash scripts/released-sums.sh --check
+
 step "hook tests"
 bash tests/hooks/session-start.test.sh
 bash tests/hooks/prompt-router.test.sh
