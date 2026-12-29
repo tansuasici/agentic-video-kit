@@ -32,5 +32,8 @@
       "homepage": "https://agenticvideokit.tansuasici.com",
       "license": "MIT"
     }
-  ]
+  ],
+  "renames": {
+    "claude-video-kit": "agentic-video-kit"
+  }
 }
