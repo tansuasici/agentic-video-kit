@@ -64,6 +64,12 @@ else
   append_line "Project → $PROJECT"
   [ -n "$DELIVERY" ] && ! printf '%s' "$DELIVERY" | grep -q '<' && append_line "Delivery → $DELIVERY"
 fi
+# Plugin install: the project didn't adopt the kit's CLAUDE.md, so its own rules
+# come first, including where it tracks tasks.
+if [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then
+  append_line "Project rules win: where this project's own AGENTS.md or CLAUDE.md conflicts with the kit, follow the project."
+  append_line "Task tracking: if the project names another place for tasks, use it instead of linear.md."
+fi
 # Plugin install: the kit's docs stay in the plugin, not the project.
 if [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ ! -d "$ROOT/agent_docs" ]; then
   append_line "Kit runs as a plugin: read agent_docs/*.md from $CLAUDE_PLUGIN_ROOT/agent_docs/."

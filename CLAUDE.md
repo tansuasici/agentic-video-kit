@@ -109,7 +109,7 @@ When the user corrects a cut ("too fast", "wrong moment", "captions too big"):
 ---
 
 ## Task Tracking
-Open work lives in **`linear.md`** (Now / Next / Later). It is the single task file; don't create `tasks/todo.md`.
+Open work lives in **`linear.md`** (Now / Next / Later). If the project names another place for task tracking, use that instead. Either way, keep tasks in one place; don't start a second list such as `tasks/todo.md`.
 
 ---
 

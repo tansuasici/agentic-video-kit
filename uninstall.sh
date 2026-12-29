@@ -4,24 +4,28 @@
 #
 #   bash uninstall.sh [TARGET_DIR] [flags]
 #
-# Removes only the files the kit installs (listed from this kit checkout), so
-# your own skills, agents and hooks under .claude/ stay.
+# Removes only the files the kit installs (listed from this kit checkout), and
+# only while they still match the kit's copy. Your own CLAUDE.md, skills, agents
+# and hooks stay, also under a name the kit uses. The project files
+# (CLAUDE.project.md, EDIT_MAP.md, linear.md) hold your work and stay too.
 #
 # Flags:
 #   --dry-run        Show what would be removed; change nothing
-#   --keep-project   Preserve overlay (CLAUDE.project.md, EDIT_MAP.md, linear.md)
+#   --remove-project Also delete CLAUDE.project.md, EDIT_MAP.md and linear.md
+#   --keep-project   Keep them (the default; still accepted)
 #   --force          Remove without confirmation
 #
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
-TARGET="$PWD"; DRYRUN=0; KEEP_PROJECT=0; FORCE=0
+TARGET="$PWD"; DRYRUN=0; REMOVE_PROJECT=0; FORCE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRYRUN=1; shift ;;
-    --keep-project) KEEP_PROJECT=1; shift ;;
+    --remove-project) REMOVE_PROJECT=1; shift ;;
+    --keep-project) REMOVE_PROJECT=0; shift ;;
     --force) FORCE=1; shift ;;
-    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown flag: $1" >&2; exit 2 ;;
     *) TARGET="$1"; shift ;;
   esac
@@ -41,19 +45,37 @@ for pair in DESIGN_MAP.md:.claude/hooks/motion-gate.sh .claude/hooks/secret-scan
   [ -e "$TARGET/$mark" ] && [ -e "$TARGET/$hook" ] || continue
   echo "uninstall: this folder also has another Claude kit ($mark and $hook). Nothing was removed." >&2
   echo "Both kits use CLAUDE.md and the same hook names, so this would delete that kit's rules and hooks too." >&2
-  echo "To remove this kit and keep the other: move $mark out of the folder, rerun this with --keep-project (the overlay files are shared), move $mark back, then rerun the other kit's install.sh with --force (the Code kit's with --upgrade) to restore its files. EDIT_MAP.md stays, so delete it if you no longer want it." >&2
+  echo "To remove this kit and keep the other: move $mark out of the folder, rerun this without --remove-project (the overlay files are shared), move $mark back, then rerun the other kit's install.sh with --force (the Code kit's with --upgrade) to restore its files. EDIT_MAP.md stays, so delete it if you no longer want it." >&2
   exit 2
 done
 
 # Kit-managed files, file by file, from the kit's own tree.
-to_remove=( "CLAUDE.md" )
-while IFS= read -r f; do to_remove+=( "${f#"$SRC"/}" ); done < <(
+managed=( "CLAUDE.md" )
+while IFS= read -r f; do managed+=( "${f#"$SRC"/}" ); done < <(
   find "$SRC/.claude/agents" "$SRC/.claude/hooks" "$SRC/.claude/skills" -type f 2>/dev/null | sort
 )
 if [ -d "$SRC/agent_docs" ]; then
-  while IFS= read -r f; do to_remove+=( "${f#"$SRC"/}" ); done < <(find "$SRC/agent_docs" -type f | sort)
+  while IFS= read -r f; do managed+=( "${f#"$SRC"/}" ); done < <(find "$SRC/agent_docs" -type f | sort)
 fi
-[ "$KEEP_PROJECT" = "0" ] && to_remove+=( "CLAUDE.project.md" "EDIT_MAP.md" "linear.md" )
+
+# A file that differs from the kit's copy is the user's own (a plain install
+# never replaces it), edited, or from another kit version: keep it and say so.
+to_remove=(); kept=(); keep_lib=0
+for rel in "${managed[@]}"; do
+  [ -e "$TARGET/$rel" ] || continue
+  if cmp -s "$SRC/$rel" "$TARGET/$rel"; then
+    to_remove+=( "$rel" )
+  else
+    kept+=( "$rel" )
+    # A kept safety hook without its lib/ blocks every command.
+    case "$rel" in
+      .claude/hooks/lib/*) ;;
+      .claude/hooks/*) grep -qE 'json-parse\.sh|state-counter\.sh|emit\.sh' "$TARGET/$rel" && keep_lib=1 ;;
+    esac
+  fi
+done
+overlay=( "CLAUDE.project.md" "EDIT_MAP.md" "linear.md" )
+[ "$REMOVE_PROJECT" = "1" ] && to_remove+=( "${overlay[@]}" )
 
 # settings.json goes only if it is still exactly the kit's copy.
 SETTINGS_NOTE=""
@@ -70,11 +92,24 @@ echo "Claude Video Kit uninstall → $TARGET"
 [ "$DRYRUN" = "1" ] && echo "  (dry run)"
 echo ""
 n=0
-for rel in "${to_remove[@]}"; do
+for rel in ${to_remove[@]+"${to_remove[@]}"}; do
   [ -e "$TARGET/$rel" ] || continue
+  if [ "$keep_lib" = "1" ] && [[ "$rel" == .claude/hooks/lib/* ]]; then
+    echo "  keep    $rel (a hook that stays needs it)"; continue
+  fi
   echo "  remove  $rel"; n=$((n + 1))
 done
+if [ "${#kept[@]}" -gt 0 ]; then
+  for rel in "${kept[@]}"; do echo "  keep    $rel (not this kit's copy)"; done
+  echo "  Kept files are yours, edited, or from another kit version. For another version, run that version's uninstall; otherwise delete by hand what you don't want."
+fi
+if [ "$REMOVE_PROJECT" = "0" ]; then
+  for rel in "${overlay[@]}"; do
+    [ -e "$TARGET/$rel" ] && echo "  keep    $rel (your project file; --remove-project deletes it)"
+  done
+fi
 [ -n "$SETTINGS_NOTE" ] && echo "$SETTINGS_NOTE"
+[ -d "$TARGET/.kit-backup" ] && echo "  keep    .kit-backup/ (your earlier copies of files an install or upgrade changed)"
 [ -d "$TARGET/.hook-state" ] && echo "  remove  .hook-state/"
 [ "$n" = "0" ] && [ ! -d "$TARGET/.hook-state" ] && { echo "  nothing to remove"; exit 0; }
 
@@ -84,7 +119,10 @@ if [ "$FORCE" = "0" ]; then
   case "$ans" in y|Y|yes) ;; *) echo "Aborted."; exit 0 ;; esac
 fi
 
-for rel in "${to_remove[@]}"; do rm -f "${TARGET:?}/$rel"; done
+for rel in ${to_remove[@]+"${to_remove[@]}"}; do
+  [ "$keep_lib" = "1" ] && [[ "$rel" == .claude/hooks/lib/* ]] && continue
+  rm -f "${TARGET:?}/$rel"
+done
 rm -rf "${TARGET:?}/.hook-state"
 # Drop directories the kit created, but only once they are empty.
 find "$TARGET/.claude" "$TARGET/agent_docs" -depth -type d -empty -delete 2>/dev/null || true

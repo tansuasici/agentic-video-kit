@@ -29,5 +29,8 @@ bash tests/hooks/prompt-router.test.sh
 bash tests/hooks/branch-protect.test.sh
 bash tests/hooks/block-dangerous-commands.test.sh
 bash tests/install-other-kit.test.sh
+bash tests/gen-agents-md.test.sh
+bash tests/uninstall.test.sh
+bash tests/upgrade.test.sh
 
 printf '\nvalidate: all checks passed\n'

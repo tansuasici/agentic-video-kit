@@ -13,8 +13,8 @@ KIT="$PWD"
 HOOK="$KIT/.claude/hooks/block-dangerous-commands.sh"
 pass=0; fail=0
 
-proj=$(mktemp -d)
-trap 'rm -rf "$proj"' EXIT
+proj=$(mktemp -d); nolib=$(mktemp -d)
+trap 'rm -rf "$proj" "$nolib"' EXIT
 
 # run COMMAND → "exit=N|stdout=...|stderr=..."
 run() {
@@ -89,6 +89,13 @@ if grep -q '"block-dangerous-commands"' "$proj/.hook-state/hook-firings.json" 2>
 else
   bad "a block bumps the firing counter" "  no counter in $proj/.hook-state/hook-firings.json"
 fi
+
+cp "$HOOK" "$nolib/block-dangerous-commands.sh"
+r=$(HOOK="$nolib/block-dangerous-commands.sh"; run 'ls')
+case "$r" in
+  "exit=2|stdout=|stderr=BLOCKED: "*"cannot load .claude/hooks/lib/"*) ok "missing lib/ fails closed, on stderr" ;;
+  *) bad "missing lib/ fails closed, on stderr" "  got: $r" ;;
+esac
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

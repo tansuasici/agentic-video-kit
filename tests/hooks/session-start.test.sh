@@ -103,6 +103,9 @@ expect_lacks "done, past-five and Next items are not" "$out" "- [x] done" "- [ ]
 
 expect_has "plugin install points at the plugin's docs" "$(start "$tpl" "/plugin/root")" "Kit runs as a plugin" "/plugin/root/agent_docs/"
 expect_lacks "no plugin note without CLAUDE_PLUGIN_ROOT" "$(start "$tpl")" "Kit runs as a plugin"
+expect_has "plugin: the project's rules and task tracker win" "$(start "$filled" "/plugin/root")" \
+  "own AGENTS.md or CLAUDE.md conflicts with the kit, follow the project" "use it instead of linear.md"
+expect_lacks "installed kit: no project-rules note" "$(start "$filled")" "Project rules win" "instead of linear.md"
 
 # ---- git and state -----------------------------------------------------------
 
