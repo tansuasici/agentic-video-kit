@@ -13,7 +13,7 @@
     {
       "name": "agentic-video-kit",
       "source": "./",
-      "description": "Ingest → Select → Cut → Compose → Render → QC for video work. An EDIT_MAP.md context file, tiered session boot, and hooks (session-start, prompt-router, branch-protect, block-dangerous-commands). Skills, gates and agents land in later 0.1 work.",
+      "description": "Ingest → Select → Cut → Compose → Render → QC for video work. An EDIT_MAP.md context file, tiered session boot, and hooks (session-start, prompt-router, branch-protect, block-dangerous-commands). Skills, gates and agents are planned.",
       "version": "0.2.0",
       "author": {
         "name": "tansuasici",

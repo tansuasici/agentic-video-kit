@@ -114,7 +114,7 @@ Open work lives in **`linear.md`** (Now / Next / Later). If the project names an
 ---
 
 ## Reference
-Reference docs for ffmpeg, Whisper, Remotion, delivery specs, licences and QC land in `agent_docs/` during 0.1. Until then, check flags against the tool's own `--help` or documentation before using them.
+Reference docs for ffmpeg, Whisper, Remotion, delivery specs, licences and QC are planned for `agent_docs/`. Until they land, check flags against the tool's own `--help` or documentation before using them.
 
 ---
 

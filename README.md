@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/license-MIT-4d7c0f" alt="MIT">
 </p>
 
-> **Status:** early 0.1 work. This is the skeleton: the ruleset, the edit map
+> **Status:** early work. This is the skeleton: the ruleset, the edit map
 > and the base hooks. Skills for the long-video-to-shorts and talk-to-reel
 > flows land next.
 
@@ -145,9 +145,9 @@ Neither kit needs the other. Without a brief, you describe the cut in chat.
 | `branch-protect.sh` | PreToolUse (Bash) | Blocks pushes to `main`/`master` and force-pushes. |
 | `block-dangerous-commands.sh` | PreToolUse (Bash) | Blocks destructive shell commands that are hard to reverse. |
 
-Gates for source footage, licences, render checks and paid calls are planned
-for 0.1. Until they exist, those rules are `CLAUDE.md` instructions, not
-enforced checks.
+Gates for source footage, licences, render checks and paid calls are planned.
+Until they exist, those rules are `CLAUDE.md` instructions, not enforced
+checks.
 
 ## What's Inside
 
