@@ -6,7 +6,7 @@
     "url": "https://github.com/tansuasici"
   },
   "metadata": {
-    "description": "Video editing kit for Claude Code: source footage stays untouched, every asset has a licence, every render is checked before it counts.",
+    "description": "Edit your own video with an AI agent: source footage stays untouched, every asset has a licence on record, and every render is checked against a delivery spec.",
     "version": "0.2.0"
   },
   "plugins": [

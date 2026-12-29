@@ -4,7 +4,7 @@
 
 <h1 align="center">Agentic Video Kit</h1>
 
-<p align="center">Drop-in templates that make Claude Code edit video like a careful editor: source footage stays untouched, every asset has a licence on record, every render is measured before it counts.</p>
+<p align="center">Edit your own video with an AI agent: source footage stays untouched, every asset has a licence on record, and every render is checked against a delivery spec.</p>
 
 <p align="center">
   <a href="https://github.com/tansuasici/agentic-video-kit/blob/main/CHANGELOG.md">Changelog</a>
@@ -21,7 +21,7 @@
 
 ## The Problem
 
-Out of the box, Claude Code edits video like a script that has never been
+Out of the box, an AI agent edits video like a script that has never been
 burned. It will:
 - Re-encode or overwrite the only copy of the source file
 - Drop in a "royalty-free" track nobody checked
@@ -62,9 +62,10 @@ From your project folder:
 npx @tansuasici/agentic-video-kit init
 ```
 
-Then start a Claude Code session and fill in `EDIT_MAP.md` (project, source
-footage, style, delivery, assets) with Claude. The map is read first every
-session.
+Then open Claude Code in that folder and fill in `EDIT_MAP.md` with it (project,
+source footage, style, delivery, assets). The map is read first every session.
+
+The hooks run only in Claude Code.
 
 ### From a clone
 
